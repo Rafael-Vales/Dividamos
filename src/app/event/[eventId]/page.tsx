@@ -19,5 +19,7 @@ export default async function EventPage({ params, searchParams }: PageProps) {
   });
 
   const query = qs.toString();
-  redirect(query ? `/event/${eventId}/summary?${query}` : `/event/${eventId}/summary`);
+  redirect(
+    query ? `/event/${eventId}/participants?${query}` : `/event/${eventId}/participants`,
+  );
 }
