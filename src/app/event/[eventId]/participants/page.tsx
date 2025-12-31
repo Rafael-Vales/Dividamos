@@ -8,6 +8,7 @@ import { Card } from "../../../../components/ui/Card";
 import { Input } from "../../../../components/ui/Input";
 import { createParticipant } from "../../../../domain/models/Participant";
 import { useEvent } from "../../../../store/eventStore";
+import { encodeSharedEvent } from "../../../../utils/shareEvent";
 
 export default function ParticipantsPage() {
   const router = useRouter();
@@ -23,6 +24,18 @@ export default function ParticipantsPage() {
   );
 
   const isFromShareLink = useMemo(() => searchParams.get("data") !== null, [searchParams]);
+
+  const handleCopyLink = async () => {
+    const encoded = encodeURIComponent(encodeSharedEvent(event));
+    const shareLink = `${window.location.origin}/event/${eventId}?data=${encoded}`;
+    try {
+      await navigator.clipboard.writeText(shareLink);
+      alert("Link copied! Share it so others can join and add expenses.");
+    } catch (copyError) {
+      console.error("Failed to copy link", copyError);
+      alert("Copy failed. Please copy this link manually:\n" + shareLink);
+    }
+  };
 
   const handleAdd = (e: FormEvent) => {
     e.preventDefault();
@@ -127,7 +140,10 @@ export default function ParticipantsPage() {
         </div>
       </Card>
 
-      <div className="mt-auto">
+      <div className="mt-auto flex flex-col gap-3">
+        <Button variant="secondary" fullWidth onClick={handleCopyLink}>
+          Copy shareable link
+        </Button>
         <Button
           fullWidth
           onClick={() => router.push(`/event/${eventId}/expenses`)}

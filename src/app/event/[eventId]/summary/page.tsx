@@ -8,7 +8,6 @@ import { Card } from "../../../../components/ui/Card";
 import { calculateBalances, settleDebts } from "../../../../domain";
 import { useEvent } from "../../../../store/eventStore";
 import { formatCurrency } from "../../../../utils/formatCurrency";
-import { encodeSharedEvent } from "../../../../utils/shareEvent";
 
 export default function SummaryPage() {
   const router = useRouter();
@@ -49,18 +48,6 @@ export default function SummaryPage() {
     const message = `Dividamos — ${event.name || "Event"}\n\nOverview:\n${overviewLines}\n\nFinal result:\n${transactionsLines}`;
     const link = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(link, "_blank");
-  };
-
-  const handleCopyLink = async () => {
-    const encoded = encodeURIComponent(encodeSharedEvent(event));
-    const shareLink = `${window.location.origin}/event/${eventId}?data=${encoded}`;
-    try {
-      await navigator.clipboard.writeText(shareLink);
-      alert("Link copied! Share it so others can view/add.");
-    } catch (error) {
-      console.error("Failed to copy link", error);
-      alert("Copy failed. Please copy the link manually: " + shareLink);
-    }
   };
 
   if (!event.expenses.length) {
@@ -206,9 +193,6 @@ export default function SummaryPage() {
           Back to expenses
         </Button>
         <Button fullWidth onClick={handleShare}>Send via WhatsApp</Button>
-        <Button variant="secondary" fullWidth onClick={handleCopyLink}>
-          Copy shareable link
-        </Button>
       </div>
     </main>
   );
