@@ -1,13 +1,12 @@
 import { ReactNode } from "react";
 import EventLayoutClient from "./EventLayoutClient";
 
-export default function EventLayout({
-  children,
-  params,
-}: {
+type LayoutProps = {
   children: ReactNode;
-  params: { eventId: string };
-}) {
-  const { eventId } = params;
+  params: Promise<{ eventId: string }>;
+};
+
+export default async function EventLayout({ children, params }: LayoutProps) {
+  const { eventId } = await params;
   return <EventLayoutClient eventId={eventId}>{children}</EventLayoutClient>;
 }
