@@ -1,0 +1,298 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Avatar } from "../../components/ui/Avatar";
+import { Button } from "../../components/ui/Button";
+import { Card } from "../../components/ui/Card";
+import { Input } from "../../components/ui/Input";
+import { SelectablePill } from "../../components/ui/SelectablePill";
+import { createExpense } from "../../domain/models/Expense";
+import { Expense } from "../../domain/types";
+import { formatCurrency } from "../../utils/formatCurrency";
+import { useEvent } from "../../store/eventStore";
+
+export default function ExpensesPage() {
+  const router = useRouter();
+  const { event, addExpense, removeExpense } = useEvent();
+
+  const [expenseName, setExpenseName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [paidBy, setPaidBy] = useState<string>(
+    () => event.participants[0]?.id ?? "",
+  );
+  const [sharedBy, setSharedBy] = useState<string[]>(() =>
+    event.participants.map((p) => p.id),
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const participantIds = useMemo(
+    () => event.participants.map((p) => p.id),
+    [event.participants],
+  );
+
+  const participantsById = useMemo(
+    () =>
+      event.participants.reduce<Record<string, string>>((acc, p) => {
+        acc[p.id] = p.name;
+        return acc;
+      }, {}),
+    [event.participants],
+  );
+
+  const currentPaidBy = useMemo(() => {
+    if (paidBy && participantIds.includes(paidBy)) return paidBy;
+    return participantIds[0] ?? "";
+  }, [paidBy, participantIds]);
+
+  const currentSharedBy = useMemo(() => {
+    const filtered = sharedBy.filter((id) => participantIds.includes(id));
+    if (filtered.length) return filtered;
+    return participantIds;
+  }, [sharedBy, participantIds]);
+
+  useEffect(() => {
+    if (event.participants.length === 0) {
+      router.replace("/participants");
+    }
+  }, [event.participants.length, router]);
+
+  const handleToggleShared = (id: string) => {
+    setSharedBy((prev) => {
+      const normalized = prev.filter((p) => participantIds.includes(p));
+      const base = normalized.length ? normalized : participantIds;
+      return base.includes(id)
+        ? base.filter((p) => p !== id)
+        : [...base, id];
+    });
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = expenseName.trim();
+    const parsedAmount = parseFloat(amount);
+    if (!trimmed) {
+      setError("Expense name is required.");
+      return;
+    }
+    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+      setError("Amount must be greater than 0.");
+      return;
+    }
+    if (!currentPaidBy) {
+      setError("Select who paid.");
+      return;
+    }
+    if (!currentSharedBy.length) {
+      setError("Select at least one participant.");
+      return;
+    }
+
+    const newExpense: Expense = createExpense({
+      name: trimmed,
+      amount: parsedAmount,
+      paidBy: currentPaidBy,
+      sharedBy: currentSharedBy,
+    });
+
+    addExpense(newExpense);
+    setExpenseName("");
+    setAmount("");
+    setSharedBy(event.participants.map((p) => p.id));
+    setError(null);
+  };
+
+  const disableSummary = useMemo(
+    () => event.expenses.length === 0,
+    [event.expenses.length],
+  );
+
+  const toggleExpanded = (id: string) => {
+    setExpandedId((prev) => (prev === id ? null : id));
+  };
+
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-4 py-8">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="text-xl text-[var(--muted)]"
+          aria-label="Volver"
+        >
+          ←
+        </button>
+        <div>
+          <p className="text-sm uppercase tracking-[0.08em] text-[var(--muted)]">
+            {event.name || "Event"}
+          </p>
+          <h1 className="text-2xl font-semibold text-[var(--foreground)]">
+            Expenses
+          </h1>
+        </div>
+      </div>
+
+      <Card>
+        <div className="flex flex-col gap-6 p-6">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-[var(--muted)]">
+              Add new expense
+            </p>
+            <span className="rounded-full bg-[var(--primary)]/10 px-3 py-1 text-xs font-semibold text-[var(--primary)]">
+              {event.participants.length} people
+            </span>
+          </div>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Input
+                label="Expense Name"
+                placeholder="e.g. Pizza"
+                value={expenseName}
+                onChange={(e) => setExpenseName(e.target.value)}
+              />
+              <Input
+                label="Amount"
+                type="number"
+                min={0}
+                step="0.01"
+                placeholder="45.00"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--muted)]">
+                Paid by
+                <div className="flex items-center gap-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--card)] px-4 py-3">
+                  <select
+                    value={currentPaidBy}
+                    onChange={(e) => setPaidBy(e.target.value)}
+                    className="w-full bg-transparent text-base font-semibold text-[var(--foreground)] outline-none"
+                  >
+                    {event.participants.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </label>
+              <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--muted)]">
+                Who shared this expense?
+                <div className="flex flex-wrap gap-2">
+                  {event.participants.map((participant) => (
+                    <SelectablePill
+                      key={participant.id}
+                      selected={currentSharedBy.includes(participant.id)}
+                      onClick={() => handleToggleShared(participant.id)}
+                    >
+                      <span className="flex items-center gap-3 text-[var(--foreground)]">
+                        <Avatar name={participant.name} size={34} />
+                        {participant.name}
+                      </span>
+                    </SelectablePill>
+                  ))}
+                </div>
+              </label>
+            </div>
+
+            <Button type="submit" fullWidth>
+              Save Expense
+            </Button>
+            {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
+          </form>
+        </div>
+      </Card>
+
+      <div className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
+          Added expenses
+        </h2>
+        <div className="flex flex-col gap-3">
+          {event.expenses.map((expense) => {
+            const payer = event.participants.find((p) => p.id === expense.paidBy);
+            const isExpanded = expandedId === expense.id;
+            const sharedNames = expense.sharedBy
+              .map((id) => participantsById[id])
+              .filter(Boolean);
+            return (
+              <div
+                key={expense.id}
+                className="rounded-[var(--radius)] border border-[var(--border)] bg-white shadow-sm"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleExpanded(expense.id)}
+                  className="flex w-full items-center justify-between px-4 py-3 text-left"
+                  aria-expanded={isExpanded}
+                >
+                  <div className="flex flex-col">
+                    <span className="text-base font-semibold text-[var(--foreground)]">
+                      {expense.name}
+                    </span>
+                    <span className="text-xs text-[var(--muted)]">
+                      Paid by {payer?.name ?? "Unknown"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="text-base font-semibold text-[var(--foreground)]">
+                      {formatCurrency(expense.amount)}
+                    </span>
+                    <span className="text-lg text-[var(--muted)]">
+                      {isExpanded ? "▴" : "▾"}
+                    </span>
+                  </div>
+                </button>
+                {isExpanded && (
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] px-4 py-3">
+                    {sharedNames.length ? (
+                      sharedNames.map((name) => (
+                        <span
+                          key={name}
+                          className="rounded-full bg-[var(--primary)]/10 px-3 py-1 text-xs font-semibold text-[var(--foreground)]"
+                        >
+                          {name}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-xs text-[var(--muted)]">
+                        No participants selected
+                      </span>
+                    )}
+                    <div className="ml-auto">
+                      <button
+                        type="button"
+                        onClick={() => removeExpense(expense.id)}
+                        className="text-xs font-semibold text-[var(--muted)] underline-offset-4 hover:text-[var(--danger)] hover:underline"
+                        aria-label={`Delete ${expense.name}`}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {event.expenses.length === 0 && (
+            <div className="rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-white px-4 py-6 text-center text-sm text-[var(--muted)]">
+              No expenses yet. Add your first one above.
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-auto">
+        <Button
+          fullWidth
+          onClick={() => router.push("/summary")}
+          disabled={disableSummary}
+        >
+          View summary
+        </Button>
+      </div>
+    </main>
+  );
+}

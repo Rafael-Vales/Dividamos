@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+:root {
+  --background: #eef1f5;
+  --surface: #f7f9fb;
+  --card: #ffffff;
+  --foreground: #0f172a;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --primary: #1fd06b;
+  --primary-strong: #16b15b;
+  --danger: #f1434d;
+  --radius: 18px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --radius: var(--radius);
+}
+
+body {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(31, 208, 107, 0.08), transparent 28%),
+    radial-gradient(circle at 80% 0%, rgba(31, 208, 107, 0.04), transparent 32%),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+}
+
+input,
+button {
+  font-family: inherit;
+}
