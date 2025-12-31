@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
 import { Avatar } from "../../../../components/ui/Avatar";
 import { Button } from "../../../../components/ui/Button";
@@ -12,6 +12,7 @@ import { useEvent } from "../../../../store/eventStore";
 export default function ParticipantsPage() {
   const router = useRouter();
   const { eventId } = useParams<{ eventId: string }>();
+  const searchParams = useSearchParams();
   const { event, addParticipant, removeParticipant } = useEvent();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -20,6 +21,8 @@ export default function ParticipantsPage() {
     () => event.participants.length === 0,
     [event.participants.length],
   );
+
+  const isFromShareLink = useMemo(() => searchParams.get("data") !== null, [searchParams]);
 
   const handleAdd = (e: FormEvent) => {
     e.preventDefault();
@@ -132,6 +135,11 @@ export default function ParticipantsPage() {
         >
           Continue
         </Button>
+        {isFromShareLink && (
+          <p className="mt-2 text-center text-xs text-[var(--muted)]">
+            You opened a shared event. Add your name or pick yourself from the list, then continue.
+          </p>
+        )}
       </div>
     </main>
   );

@@ -135,17 +135,28 @@ const EventContext = createContext<EventContextValue | undefined>(undefined);
 export function EventProvider({
   children,
   eventId,
+  initialEvent,
 }: {
   children: ReactNode;
   eventId: string;
+  initialEvent?: Event | null;
 }) {
   const storageKey = `dividamos:event:${eventId}`;
-  const [state, dispatch] = useReducer(eventReducer, {
-    event: createEvent("", eventId),
-  });
+  const [state, dispatch] = useReducer(
+    eventReducer,
+    {
+      event: initialEvent ?? createEvent("", eventId),
+    },
+    (base) => base,
+  );
   const hasHydrated = useRef(false);
 
   useEffect(() => {
+    if (initialEvent) {
+      // Already provided via link; skip localStorage hydrate.
+      hasHydrated.current = true;
+      return;
+    }
     if (typeof window === "undefined") return;
     try {
       const stored = localStorage.getItem(storageKey);
@@ -161,7 +172,7 @@ export function EventProvider({
     } finally {
       hasHydrated.current = true;
     }
-  }, [eventId, storageKey]);
+  }, [eventId, initialEvent, storageKey]);
 
   useEffect(() => {
     if (typeof window === "undefined" || !hasHydrated.current) return;
