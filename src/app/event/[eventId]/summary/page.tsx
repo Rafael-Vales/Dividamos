@@ -52,7 +52,7 @@ export default function SummaryPage() {
   };
 
   const handleCopyLink = async () => {
-    const encoded = encodeSharedEvent(event);
+    const encoded = encodeURIComponent(encodeSharedEvent(event));
     const shareLink = `${window.location.origin}/event/${eventId}?data=${encoded}`;
     try {
       await navigator.clipboard.writeText(shareLink);
