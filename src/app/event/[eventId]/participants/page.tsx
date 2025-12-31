@@ -1,16 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
-import { Avatar } from "../../components/ui/Avatar";
-import { Button } from "../../components/ui/Button";
-import { Card } from "../../components/ui/Card";
-import { Input } from "../../components/ui/Input";
-import { createParticipant } from "../../domain/models/Participant";
-import { useEvent } from "../../store/eventStore";
+import { Avatar } from "../../../../components/ui/Avatar";
+import { Button } from "../../../../components/ui/Button";
+import { Card } from "../../../../components/ui/Card";
+import { Input } from "../../../../components/ui/Input";
+import { createParticipant } from "../../../../domain/models/Participant";
+import { useEvent } from "../../../../store/eventStore";
 
 export default function ParticipantsPage() {
   const router = useRouter();
+  const { eventId } = useParams<{ eventId: string }>();
   const { event, addParticipant, removeParticipant } = useEvent();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +38,12 @@ export default function ParticipantsPage() {
     addParticipant(createParticipant(trimmed));
     setName("");
     setError(null);
+  };
+
+  const handleRemove = (id: string, participantName: string) => {
+    const ok = window.confirm(`Remove ${participantName} from this event?`);
+    if (!ok) return;
+    removeParticipant(id);
   };
 
   return (
@@ -85,7 +92,7 @@ export default function ParticipantsPage() {
                 <button
                   type="button"
                   className="text-sm text-[var(--danger)] underline-offset-4 hover:underline"
-                  onClick={() => removeParticipant(participant.id)}
+                  onClick={() => handleRemove(participant.id, participant.name)}
                   aria-label={`Remove ${participant.name}`}
                 >
                   Remove
@@ -120,7 +127,7 @@ export default function ParticipantsPage() {
       <div className="mt-auto">
         <Button
           fullWidth
-          onClick={() => router.push("/expenses")}
+          onClick={() => router.push(`/event/${eventId}/expenses`)}
           disabled={disableContinue}
         >
           Continue

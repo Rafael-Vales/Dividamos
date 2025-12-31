@@ -1,19 +1,20 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Avatar } from "../../components/ui/Avatar";
-import { Button } from "../../components/ui/Button";
-import { Card } from "../../components/ui/Card";
-import { Input } from "../../components/ui/Input";
-import { SelectablePill } from "../../components/ui/SelectablePill";
-import { createExpense } from "../../domain/models/Expense";
-import { Expense } from "../../domain/types";
-import { formatCurrency } from "../../utils/formatCurrency";
-import { useEvent } from "../../store/eventStore";
+import { Avatar } from "../../../../components/ui/Avatar";
+import { Button } from "../../../../components/ui/Button";
+import { Card } from "../../../../components/ui/Card";
+import { Input } from "../../../../components/ui/Input";
+import { SelectablePill } from "../../../../components/ui/SelectablePill";
+import { createExpense } from "../../../../domain/models/Expense";
+import { Expense } from "../../../../domain/types";
+import { useEvent } from "../../../../store/eventStore";
+import { formatCurrency } from "../../../../utils/formatCurrency";
 
 export default function ExpensesPage() {
   const router = useRouter();
+  const { eventId } = useParams<{ eventId: string }>();
   const { event, addExpense, removeExpense } = useEvent();
 
   const [expenseName, setExpenseName] = useState("");
@@ -54,9 +55,9 @@ export default function ExpensesPage() {
 
   useEffect(() => {
     if (event.participants.length === 0) {
-      router.replace("/participants");
+      router.replace(`/event/${eventId}/participants`);
     }
-  }, [event.participants.length, router]);
+  }, [event.participants.length, eventId, router]);
 
   const handleToggleShared = (id: string) => {
     setSharedBy((prev) => {
@@ -110,6 +111,12 @@ export default function ExpensesPage() {
 
   const toggleExpanded = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id));
+  };
+
+  const confirmRemove = (id: string, name: string) => {
+    const ok = window.confirm(`Delete expense "${name}"?`);
+    if (!ok) return;
+    removeExpense(id);
   };
 
   return (
@@ -264,7 +271,7 @@ export default function ExpensesPage() {
                     <div className="ml-auto">
                       <button
                         type="button"
-                        onClick={() => removeExpense(expense.id)}
+                        onClick={() => confirmRemove(expense.id, expense.name)}
                         className="text-xs font-semibold text-[var(--muted)] underline-offset-4 hover:text-[var(--danger)] hover:underline"
                         aria-label={`Delete ${expense.name}`}
                       >
@@ -287,7 +294,7 @@ export default function ExpensesPage() {
       <div className="mt-auto">
         <Button
           fullWidth
-          onClick={() => router.push("/summary")}
+          onClick={() => router.push(`/event/${eventId}/summary`)}
           disabled={disableSummary}
         >
           View summary

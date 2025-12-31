@@ -5,20 +5,34 @@ import { useMemo, useState } from "react";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Input } from "../components/ui/Input";
-import { useEvent } from "../store/eventStore";
+import { createEvent } from "../domain/models/Event";
 
 export default function Home() {
   const router = useRouter();
-  const { event, setEventName } = useEvent();
-  const [name, setName] = useState(event.name || "");
+  const [name, setName] = useState("");
 
   const isDisabled = useMemo(() => !name.trim(), [name]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    setEventName(name.trim());
-    router.push("/participants");
+    const trimmed = name.trim();
+    if (!trimmed) return;
+
+    const eventId = crypto.randomUUID();
+    const newEvent = createEvent(trimmed, eventId);
+
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(
+          `dividamos:event:${eventId}`,
+          JSON.stringify({ version: 1, event: newEvent }),
+        );
+      } catch (error) {
+        console.error("Failed to persist event", error);
+      }
+    }
+
+    router.push(`/event/${eventId}/participants`);
   };
 
   return (

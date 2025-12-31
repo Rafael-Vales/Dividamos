@@ -1,23 +1,21 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useMemo } from "react";
-import { Avatar } from "../../components/ui/Avatar";
-import { Button } from "../../components/ui/Button";
-import { Card } from "../../components/ui/Card";
-import { calculateBalances, settleDebts } from "../../domain";
-import { useEvent } from "../../store/eventStore";
-import { formatCurrency } from "../../utils/formatCurrency";
+import { Avatar } from "../../../../components/ui/Avatar";
+import { Button } from "../../../../components/ui/Button";
+import { Card } from "../../../../components/ui/Card";
+import { calculateBalances, settleDebts } from "../../../../domain";
+import { useEvent } from "../../../../store/eventStore";
+import { formatCurrency } from "../../../../utils/formatCurrency";
 
 export default function SummaryPage() {
   const router = useRouter();
+  const { eventId } = useParams<{ eventId: string }>();
   const { event } = useEvent();
 
   const balances = useMemo(() => calculateBalances(event), [event]);
-  const transactions = useMemo(
-    () => settleDebts(balances),
-    [balances],
-  );
+  const transactions = useMemo(() => settleDebts(balances), [balances]);
 
   const participantsById = useMemo(
     () =>
@@ -63,7 +61,9 @@ export default function SummaryPage() {
             <p className="text-sm text-[var(--muted)]">
               Add some expenses to see the summary and settlement.
             </p>
-            <Button onClick={() => router.push("/expenses")}>Add expenses</Button>
+            <Button onClick={() => router.push(`/event/${eventId}/expenses`)}>
+              Add expenses
+            </Button>
           </div>
         </Card>
       </main>
@@ -158,25 +158,25 @@ export default function SummaryPage() {
                 const fromName = participantsById[transaction.from] ?? "Someone";
                 const toName = participantsById[transaction.to] ?? "Someone";
                 return (
-                <div
-                  key={`${transaction.from}-${transaction.to}-${transaction.amount}`}
-                  className="flex items-center justify-between rounded-[var(--radius)] border border-[var(--border)] bg-white px-4 py-3 shadow-sm"
-                >
-                  <div className="flex items-center gap-3">
-                    <Avatar name={fromName} />
-                    <div className="flex flex-col">
-                      <span className="text-sm text-[var(--muted)]">owes</span>
-                      <span className="text-base font-semibold text-[var(--foreground)]">
-                        {formatCurrency(transaction.amount)}
-                      </span>
+                  <div
+                    key={`${transaction.from}-${transaction.to}-${transaction.amount}`}
+                    className="flex items-center justify-between rounded-[var(--radius)] border border-[var(--border)] bg-white px-4 py-3 shadow-sm"
+                  >
+                    <div className="flex items-center gap-3">
+                      <Avatar name={fromName} />
+                      <div className="flex flex-col">
+                        <span className="text-sm text-[var(--muted)]">owes</span>
+                        <span className="text-base font-semibold text-[var(--foreground)]">
+                          {formatCurrency(transaction.amount)}
+                        </span>
+                      </div>
+                      <span className="text-lg text-[var(--muted)]">→</span>
+                      <Avatar name={toName} />
                     </div>
-                    <span className="text-lg text-[var(--muted)]">→</span>
-                    <Avatar name={toName} />
+                    <div className="text-xs text-[var(--muted)]">
+                      {fromName} to {toName}
+                    </div>
                   </div>
-                  <div className="text-xs text-[var(--muted)]">
-                    {fromName} to {toName}
-                  </div>
-                </div>
                 );
               })
             )}
@@ -185,12 +185,14 @@ export default function SummaryPage() {
       </Card>
 
       <div className="mt-auto flex flex-col gap-3 sm:flex-row">
-        <Button variant="secondary" fullWidth onClick={() => router.push("/expenses")}>
+        <Button
+          variant="secondary"
+          fullWidth
+          onClick={() => router.push(`/event/${eventId}/expenses`)}
+        >
           Back to expenses
         </Button>
-        <Button fullWidth onClick={handleShare}>
-          Send via WhatsApp
-        </Button>
+        <Button fullWidth onClick={handleShare}>Send via WhatsApp</Button>
       </div>
     </main>
   );

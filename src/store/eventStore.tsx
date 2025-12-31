@@ -12,7 +12,6 @@ import {
 import { Event, Expense, Participant } from "../domain";
 import { createEvent } from "../domain/models/Event";
 
-const STORAGE_KEY = "dividamos:event";
 const STORAGE_VERSION = 1;
 
 type EventState = {
@@ -30,16 +29,13 @@ type EventAction =
   | { type: "REMOVE_EXPENSE"; id: string }
   | { type: "RESET_EVENT" };
 
-const initialState: EventState = {
-  event: createEvent(""),
-};
-
-function sanitizeEvent(data: unknown): Event | null {
+function sanitizeEvent(data: unknown, eventId: string): Event | null {
   if (!data || typeof data !== "object") return null;
   const maybe = data as Partial<Event> & { version?: number };
-  if (!maybe.id || !maybe.name) return null;
+  const id = eventId || maybe.id;
+  if (!id || !maybe.name) return null;
   return {
-    id: maybe.id,
+    id,
     name: maybe.name,
     participants: Array.isArray(maybe.participants) ? maybe.participants : [],
     expenses: Array.isArray(maybe.expenses) ? maybe.expenses : [],
@@ -116,7 +112,7 @@ function eventReducer(state: EventState, action: EventAction): EventState {
         },
       };
     case "RESET_EVENT":
-      return { ...state, event: createEvent("") };
+      return { ...state, event: createEvent("", state.event.id) };
     default:
       return state;
   }
@@ -136,17 +132,26 @@ type EventContextValue = {
 
 const EventContext = createContext<EventContextValue | undefined>(undefined);
 
-export function EventProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(eventReducer, initialState);
+export function EventProvider({
+  children,
+  eventId,
+}: {
+  children: ReactNode;
+  eventId: string;
+}) {
+  const storageKey = `dividamos:event:${eventId}`;
+  const [state, dispatch] = useReducer(eventReducer, {
+    event: createEvent("", eventId),
+  });
   const hasHydrated = useRef(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
-      const stored = localStorage.getItem(STORAGE_KEY);
+      const stored = localStorage.getItem(storageKey);
       if (stored) {
         const parsed = JSON.parse(stored) as { event: Event; version?: number };
-        const safeEvent = sanitizeEvent(parsed.event);
+        const safeEvent = sanitizeEvent(parsed.event, eventId);
         if (safeEvent) {
           dispatch({ type: "SET_EVENT", event: safeEvent });
         }
@@ -156,19 +161,19 @@ export function EventProvider({ children }: { children: ReactNode }) {
     } finally {
       hasHydrated.current = true;
     }
-  }, []);
+  }, [eventId, storageKey]);
 
   useEffect(() => {
     if (typeof window === "undefined" || !hasHydrated.current) return;
     try {
       localStorage.setItem(
-        STORAGE_KEY,
+        storageKey,
         JSON.stringify({ version: STORAGE_VERSION, event: state.event }),
       );
     } catch (error) {
       console.error("Failed to persist event", error);
     }
-  }, [state.event]);
+  }, [state.event, storageKey]);
 
   const value = useMemo<EventContextValue>(
     () => ({
