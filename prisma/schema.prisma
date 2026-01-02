@@ -1,0 +1,64 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+  engineType = "library"
+}
+
+datasource db {
+  provider  = "postgresql"
+}
+
+model Event {
+  id           String        @id @default(uuid())
+  name         String
+  createdAt    DateTime      @default(now())
+  participants Participant[]
+  expenses     Expense[]
+}
+
+model Participant {
+  id        String   @id @default(uuid())
+  name      String
+  eventId   String
+  createdAt DateTime @default(now())
+
+  event         Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  expensesPaid  Expense[]      @relation("PaidBy")
+  sharedExpenses ExpenseShare[]
+
+  @@index([eventId])
+}
+
+model Expense {
+  id        String   @id @default(uuid())
+  name      String
+  amount    Float
+  eventId   String
+  paidById  String
+  createdAt DateTime @default(now())
+
+  event     Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  paidBy    Participant  @relation("PaidBy", fields: [paidById], references: [id], onDelete: Cascade)
+  sharedBy  ExpenseShare[]
+
+  @@index([eventId])
+  @@index([paidById])
+}
+
+model ExpenseShare {
+  expenseId     String
+  participantId String
+  createdAt     DateTime @default(now())
+
+  expense     Expense     @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  participant Participant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+
+  @@id([expenseId, participantId])
+  @@index([participantId])
+}

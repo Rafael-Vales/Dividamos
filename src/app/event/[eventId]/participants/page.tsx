@@ -8,26 +8,24 @@ import { Card } from "../../../../components/ui/Card";
 import { Input } from "../../../../components/ui/Input";
 import { createParticipant } from "../../../../domain/models/Participant";
 import { useEvent } from "../../../../store/eventStore";
-import { encodeSharedEvent } from "../../../../utils/shareEvent";
 
 export default function ParticipantsPage() {
   const router = useRouter();
   const { eventId } = useParams<{ eventId: string }>();
   const searchParams = useSearchParams();
-  const { event, addParticipant, removeParticipant } = useEvent();
+  const { event, loading, addParticipant, removeParticipant } = useEvent();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const disableContinue = useMemo(
-    () => event.participants.length === 0,
-    [event.participants.length],
+    () => loading || event.participants.length === 0,
+    [loading, event.participants.length],
   );
 
-  const isFromShareLink = useMemo(() => searchParams.get("data") !== null, [searchParams]);
+  const isFromShareLink = useMemo(() => searchParams.toString().length > 0, [searchParams]);
 
   const handleCopyLink = async () => {
-    const encoded = encodeURIComponent(encodeSharedEvent(event));
-    const shareLink = `${window.location.origin}/event/${eventId}?data=${encoded}`;
+    const shareLink = `${window.location.origin}/event/${eventId}`;
     try {
       await navigator.clipboard.writeText(shareLink);
       alert("Link copied! Share it so others can join and add expenses.");
@@ -37,7 +35,7 @@ export default function ParticipantsPage() {
     }
   };
 
-  const handleAdd = (e: FormEvent) => {
+  const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
@@ -51,7 +49,7 @@ export default function ParticipantsPage() {
       setError("That participant is already in the list.");
       return;
     }
-    addParticipant(createParticipant(trimmed));
+    await addParticipant(createParticipant(trimmed));
     setName("");
     setError(null);
   };
@@ -61,6 +59,23 @@ export default function ParticipantsPage() {
     if (!ok) return;
     removeParticipant(id);
   };
+
+  if (loading) {
+    return (
+      <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col items-center justify-center px-4 py-8 text-center">
+        <Card>
+          <div className="flex flex-col gap-4 p-8">
+            <h1 className="text-xl font-semibold text-[var(--foreground)]">
+              Loading event...
+            </h1>
+            <p className="text-sm text-[var(--muted)]">
+              Pulling the latest participants from Supabase.
+            </p>
+          </div>
+        </Card>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col gap-6 px-4 py-8">

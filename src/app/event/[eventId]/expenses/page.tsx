@@ -15,7 +15,7 @@ import { formatCurrency } from "../../../../utils/formatCurrency";
 export default function ExpensesPage() {
   const router = useRouter();
   const { eventId } = useParams<{ eventId: string }>();
-  const { event, addExpense, removeExpense } = useEvent();
+  const { event, loading, addExpense, removeExpense } = useEvent();
 
   const [expenseName, setExpenseName] = useState("");
   const [amount, setAmount] = useState("");
@@ -54,10 +54,17 @@ export default function ExpensesPage() {
   }, [sharedBy, participantIds]);
 
   useEffect(() => {
-    if (event.participants.length === 0) {
+    if (event.participants.length && sharedBy.length === 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSharedBy(event.participants.map((p) => p.id));
+    }
+  }, [event.participants, sharedBy.length]);
+
+  useEffect(() => {
+    if (!loading && event.participants.length === 0) {
       router.replace(`/event/${eventId}/participants`);
     }
-  }, [event.participants.length, eventId, router]);
+  }, [event.participants.length, eventId, loading, router]);
 
   const handleToggleShared = (id: string) => {
     setSharedBy((prev) => {
@@ -69,7 +76,7 @@ export default function ExpensesPage() {
     });
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = expenseName.trim();
     const parsedAmount = parseFloat(amount);
@@ -97,7 +104,7 @@ export default function ExpensesPage() {
       sharedBy: currentSharedBy,
     });
 
-    addExpense(newExpense);
+    await addExpense(newExpense);
     setExpenseName("");
     setAmount("");
     setSharedBy(event.participants.map((p) => p.id));

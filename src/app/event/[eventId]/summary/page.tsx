@@ -12,11 +12,9 @@ import { formatCurrency } from "../../../../utils/formatCurrency";
 export default function SummaryPage() {
   const router = useRouter();
   const { eventId } = useParams<{ eventId: string }>();
-  const { event } = useEvent();
-
+  const { event, loading } = useEvent();
   const balances = useMemo(() => calculateBalances(event), [event]);
   const transactions = useMemo(() => settleDebts(balances), [balances]);
-
   const participantsById = useMemo(
     () =>
       event.participants.reduce<Record<string, string>>((acc, participant) => {
@@ -25,6 +23,23 @@ export default function SummaryPage() {
       }, {}),
     [event.participants],
   );
+
+  if (loading) {
+    return (
+      <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col items-center justify-center px-4 py-8 text-center">
+        <Card>
+          <div className="flex flex-col gap-4 p-8">
+            <h1 className="text-xl font-semibold text-[var(--foreground)]">
+              Loading event...
+            </h1>
+            <p className="text-sm text-[var(--muted)]">
+              Pulling the latest participants and expenses.
+            </p>
+          </div>
+        </Card>
+      </main>
+    );
+  }
 
   const handleShare = () => {
     const overviewLines = balances
