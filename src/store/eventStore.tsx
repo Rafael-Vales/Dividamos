@@ -47,10 +47,15 @@ export function EventProvider({
 }) {
   const [event, setEvent] = useState<Event>(() => createEventModel("", eventId));
   const [loading, setLoading] = useState(true);
+  const [realtimeReady, setRealtimeReady] = useState(false);
   const isFetching = useRef(false);
+  const pendingRefresh = useRef(false);
 
   const refreshEvent = useCallback(async () => {
-    if (isFetching.current) return;
+    if (isFetching.current) {
+      pendingRefresh.current = true;
+      return;
+    }
     isFetching.current = true;
     try {
       const data = await fetchJson<Event>(`/api/events/${eventId}`, {
@@ -62,6 +67,10 @@ export function EventProvider({
     } finally {
       isFetching.current = false;
       setLoading(false);
+      if (pendingRefresh.current) {
+        pendingRefresh.current = false;
+        void refreshEvent();
+      }
     }
   }, [eventId]);
 
@@ -70,7 +79,23 @@ export function EventProvider({
   }, [refreshEvent]);
 
   useEffect(() => {
-    if (!supabaseClient) return;
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        refreshEvent();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [refreshEvent]);
+
+  useEffect(() => {
+    if (!supabaseClient) {
+      setRealtimeReady(false);
+      return;
+    }
     const channel = supabaseClient
       .channel(`event-${eventId}`)
       .on(
@@ -102,21 +127,33 @@ export function EventProvider({
         },
       )
       .subscribe((status) => {
-        if (status !== "SUBSCRIBED") {
-          console.warn("Realtime status", status);
+        if (status === "SUBSCRIBED") {
+          setRealtimeReady(true);
+          return;
         }
+        setRealtimeReady(false);
+        console.warn("Realtime status", status);
       });
 
     return () => {
+      setRealtimeReady(false);
       supabaseClient.removeChannel(channel);
     };
   }, [eventId, refreshEvent]);
 
+  useEffect(() => {
+    if (realtimeReady) return;
+    const interval = setInterval(() => {
+      refreshEvent();
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [realtimeReady, refreshEvent]);
   const setEventName = useCallback(
     async (name: string) => {
       setEvent((prev) => ({ ...prev, name }));
       try {
-        await fetch("/api/events", {
+        await fetchJson("/api/events", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id: eventId, name }),
@@ -130,12 +167,16 @@ export function EventProvider({
 
   const addParticipant = useCallback(
     async (participant: Participant) => {
-      await fetch("/api/events/" + eventId + "/participants", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: participant.name }),
-      });
-      await refreshEvent();
+      try {
+        await fetchJson(`/api/events/${eventId}/participants`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: participant.name }),
+        });
+        await refreshEvent();
+      } catch (error) {
+        console.error("Failed to add participant", error);
+      }
     },
     [eventId, refreshEvent],
   );
@@ -153,25 +194,35 @@ export function EventProvider({
 
   const removeParticipant = useCallback(
     async (id: string) => {
-      await fetch(`/api/events/${eventId}/participants/${id}`, { method: "DELETE" });
-      await refreshEvent();
+      try {
+        await fetchJson(`/api/events/${eventId}/participants/${id}`, {
+          method: "DELETE",
+        });
+        await refreshEvent();
+      } catch (error) {
+        console.error("Failed to remove participant", error);
+      }
     },
     [eventId, refreshEvent],
   );
 
   const addExpense = useCallback(
     async (expense: Expense) => {
-      await fetch(`/api/events/${eventId}/expenses`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: expense.name,
-          amount: expense.amount,
-          paidBy: expense.paidBy,
-          sharedBy: expense.sharedBy,
-        }),
-      });
-      await refreshEvent();
+      try {
+        await fetchJson(`/api/events/${eventId}/expenses`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: expense.name,
+            amount: expense.amount,
+            paidBy: expense.paidBy,
+            sharedBy: expense.sharedBy,
+          }),
+        });
+        await refreshEvent();
+      } catch (error) {
+        console.error("Failed to add expense", error);
+      }
     },
     [eventId, refreshEvent],
   );
@@ -182,8 +233,14 @@ export function EventProvider({
 
   const removeExpense = useCallback(
     async (id: string) => {
-      await fetch(`/api/events/${eventId}/expenses/${id}`, { method: "DELETE" });
-      await refreshEvent();
+      try {
+        await fetchJson(`/api/events/${eventId}/expenses/${id}`, {
+          method: "DELETE",
+        });
+        await refreshEvent();
+      } catch (error) {
+        console.error("Failed to remove expense", error);
+      }
     },
     [eventId, refreshEvent],
   );
