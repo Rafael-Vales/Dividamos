@@ -75,6 +75,13 @@ export function EventProvider({
       .channel(`event-${eventId}`)
       .on(
         "postgres_changes",
+        { event: "*", schema: "public", table: "Event", filter: `id=eq.${eventId}` },
+        () => {
+          refreshEvent();
+        },
+      )
+      .on(
+        "postgres_changes",
         { event: "*", schema: "public", table: "Participant", filter: `eventId=eq.${eventId}` },
         () => {
           refreshEvent();
@@ -87,7 +94,18 @@ export function EventProvider({
           refreshEvent();
         },
       )
-      .subscribe();
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "ExpenseShare" },
+        () => {
+          refreshEvent();
+        },
+      )
+      .subscribe((status) => {
+        if (status !== "SUBSCRIBED") {
+          console.warn("Realtime status", status);
+        }
+      });
 
     return () => {
       supabaseClient.removeChannel(channel);
