@@ -1,289 +1,307 @@
 "use client";
 
 import {
-  ReactNode,
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
+	ReactNode,
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
 } from "react";
 import { Event, Expense, Participant } from "../domain";
 import { createEvent as createEventModel } from "../domain/models/Event";
 import { supabaseClient } from "../lib/supabaseClient";
 
 type EventContextValue = {
-  event: Event;
-  loading: boolean;
-  setEventName: (name: string) => Promise<void>;
-  addParticipant: (participant: Participant) => Promise<void>;
-  updateParticipant: (id: string, name: string) => Promise<void>;
-  removeParticipant: (id: string) => Promise<void>;
-  addExpense: (expense: Expense) => Promise<void>;
-  updateExpense: (expense: Expense) => Promise<void>;
-  removeExpense: (id: string) => Promise<void>;
-  resetEvent: () => void;
+	event: Event;
+	loading: boolean;
+	setEventName: (name: string) => Promise<void>;
+	addParticipant: (participant: Participant) => Promise<void>;
+	updateParticipant: (id: string, name: string) => Promise<void>;
+	removeParticipant: (id: string) => Promise<void>;
+	addExpense: (expense: Expense) => Promise<void>;
+	updateExpense: (expense: Expense) => Promise<void>;
+	removeExpense: (id: string) => Promise<void>;
+	resetEvent: () => void;
 };
 
 const EventContext = createContext<EventContextValue | undefined>(undefined);
 
 async function fetchJson<T>(input: RequestInfo | URL, init?: RequestInit) {
-  const res = await fetch(input, init);
-  if (!res.ok) {
-    const message = await res.text();
-    throw new Error(message || "Request failed");
-  }
-  return (await res.json()) as T;
+	const res = await fetch(input, init);
+	if (!res.ok) {
+		const message = await res.text();
+		throw new Error(message || "Request failed");
+	}
+	return (await res.json()) as T;
 }
 
 export function EventProvider({
-  children,
-  eventId,
+	children,
+	eventId,
 }: {
-  children: ReactNode;
-  eventId: string;
+	children: ReactNode;
+	eventId: string;
 }) {
-  const [event, setEvent] = useState<Event>(() => createEventModel("", eventId));
-  const [loading, setLoading] = useState(true);
-  const [realtimeReady, setRealtimeReady] = useState(false);
-  const isFetching = useRef(false);
-  const pendingRefresh = useRef(false);
+	const [event, setEvent] = useState<Event>(() =>
+		createEventModel("", eventId)
+	);
+	const [loading, setLoading] = useState(true);
+	const [realtimeReady, setRealtimeReady] = useState(false);
+	const isFetching = useRef(false);
+	const pendingRefresh = useRef(false);
 
-  const refreshEvent = useCallback(async () => {
-    if (isFetching.current) {
-      pendingRefresh.current = true;
-      return;
-    }
-    isFetching.current = true;
-    try {
-      const data = await fetchJson<Event>(`/api/events/${eventId}`, {
-        cache: "no-store",
-      });
-      setEvent(data);
-    } catch (error) {
-      console.error("Failed to refresh event", error);
-    } finally {
-      isFetching.current = false;
-      setLoading(false);
-      if (pendingRefresh.current) {
-        pendingRefresh.current = false;
-        void refreshEvent();
-      }
-    }
-  }, [eventId]);
+	const refreshEvent = useCallback(async () => {
+		if (isFetching.current) {
+			pendingRefresh.current = true;
+			return;
+		}
+		isFetching.current = true;
+		try {
+			const data = await fetchJson<Event>(`/api/events/${eventId}`, {
+				cache: "no-store",
+			});
+			setEvent(data);
+		} catch (error) {
+			console.error("Failed to refresh event", error);
+		} finally {
+			isFetching.current = false;
+			setLoading(false);
+			if (pendingRefresh.current) {
+				pendingRefresh.current = false;
+				void refreshEvent();
+			}
+		}
+	}, [eventId]);
 
-  useEffect(() => {
-    refreshEvent();
-  }, [refreshEvent]);
+	useEffect(() => {
+		refreshEvent();
+	}, [refreshEvent]);
 
-  useEffect(() => {
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        refreshEvent();
-      }
-    };
+	useEffect(() => {
+		const handleVisibility = () => {
+			if (document.visibilityState === "visible") {
+				refreshEvent();
+			}
+		};
 
-    document.addEventListener("visibilitychange", handleVisibility);
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibility);
-    };
-  }, [refreshEvent]);
+		document.addEventListener("visibilitychange", handleVisibility);
+		return () => {
+			document.removeEventListener("visibilitychange", handleVisibility);
+		};
+	}, [refreshEvent]);
 
-  useEffect(() => {
-    const client = supabaseClient;
-    if (!client) {
-      setRealtimeReady(false);
-      return;
-    }
-    const channel = client
-      .channel(`event-${eventId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "Event", filter: `id=eq.${eventId}` },
-        () => {
-          refreshEvent();
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "Participant", filter: `eventId=eq.${eventId}` },
-        () => {
-          refreshEvent();
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "Expense", filter: `eventId=eq.${eventId}` },
-        () => {
-          refreshEvent();
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "ExpenseShare" },
-        () => {
-          refreshEvent();
-        },
-      )
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") {
-          setRealtimeReady(true);
-          return;
-        }
-        setRealtimeReady(false);
-        console.warn("Realtime status", status);
-      });
+	useEffect(() => {
+		const client = supabaseClient;
+		if (!client) {
+			setRealtimeReady(false);
+			return;
+		}
+		const channel = client
+			.channel(`event-${eventId}`)
+			.on(
+				"postgres_changes",
+				{
+					event: "*",
+					schema: "public",
+					table: "Event",
+					filter: `id=eq.${eventId}`,
+				},
+				() => {
+					refreshEvent();
+				}
+			)
+			.on(
+				"postgres_changes",
+				{
+					event: "*",
+					schema: "public",
+					table: "Participant",
+					filter: `eventId=eq.${eventId}`,
+				},
+				() => {
+					refreshEvent();
+				}
+			)
+			.on(
+				"postgres_changes",
+				{
+					event: "*",
+					schema: "public",
+					table: "Expense",
+					filter: `eventId=eq.${eventId}`,
+				},
+				() => {
+					refreshEvent();
+				}
+			)
+			.on(
+				"postgres_changes",
+				{ event: "*", schema: "public", table: "ExpenseShare" },
+				() => {
+					refreshEvent();
+				}
+			)
+			.subscribe((status) => {
+				if (status === "SUBSCRIBED") {
+					setRealtimeReady(true);
+					return;
+				}
+				setRealtimeReady(false);
+				console.warn("Realtime status", status);
+			});
 
-    return () => {
-      setRealtimeReady(false);
-      client.removeChannel(channel);
-    };
-  }, [eventId, refreshEvent]);
+		return () => {
+			setRealtimeReady(false);
+			client.removeChannel(channel);
+		};
+	}, [eventId, refreshEvent]);
 
-  useEffect(() => {
-    if (realtimeReady) return;
-    const interval = setInterval(() => {
-      refreshEvent();
-    }, 10000);
+	useEffect(() => {
+		if (realtimeReady) return;
+		const interval = setInterval(() => {
+			refreshEvent();
+		}, 10000);
 
-    return () => clearInterval(interval);
-  }, [realtimeReady, refreshEvent]);
-  const setEventName = useCallback(
-    async (name: string) => {
-      setEvent((prev) => ({ ...prev, name }));
-      try {
-        await fetchJson("/api/events", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: eventId, name }),
-        });
-      } catch (error) {
-        console.error("Failed to persist event name", error);
-      }
-    },
-    [eventId],
-  );
+		return () => clearInterval(interval);
+	}, [realtimeReady, refreshEvent]);
+	const setEventName = useCallback(
+		async (name: string) => {
+			setEvent((prev) => ({ ...prev, name }));
+			try {
+				await fetchJson("/api/events", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ id: eventId, name }),
+				});
+			} catch (error) {
+				console.error("Failed to persist event name", error);
+			}
+		},
+		[eventId]
+	);
 
-  const addParticipant = useCallback(
-    async (participant: Participant) => {
-      try {
-        await fetchJson(`/api/events/${eventId}/participants`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: participant.name }),
-        });
-        await refreshEvent();
-      } catch (error) {
-        console.error("Failed to add participant", error);
-      }
-    },
-    [eventId, refreshEvent],
-  );
+	const addParticipant = useCallback(
+		async (participant: Participant) => {
+			try {
+				await fetchJson(`/api/events/${eventId}/participants`, {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ name: participant.name }),
+				});
+				await refreshEvent();
+			} catch (error) {
+				console.error("Failed to add participant", error);
+			}
+		},
+		[eventId, refreshEvent]
+	);
 
-  const updateParticipant = useCallback(
-    async (id: string, name: string) => {
-      // Not implemented in API yet; fallback to optimistic local update.
-      setEvent((prev) => ({
-        ...prev,
-        participants: prev.participants.map((p) => (p.id === id ? { ...p, name } : p)),
-      }));
-    },
-    [],
-  );
+	const updateParticipant = useCallback(async (id: string, name: string) => {
+		// Not implemented in API yet; fallback to optimistic local update.
+		setEvent((prev) => ({
+			...prev,
+			participants: prev.participants.map((p) =>
+				p.id === id ? { ...p, name } : p
+			),
+		}));
+	}, []);
 
-  const removeParticipant = useCallback(
-    async (id: string) => {
-      try {
-        await fetchJson(`/api/events/${eventId}/participants/${id}`, {
-          method: "DELETE",
-        });
-        await refreshEvent();
-      } catch (error) {
-        console.error("Failed to remove participant", error);
-      }
-    },
-    [eventId, refreshEvent],
-  );
+	const removeParticipant = useCallback(
+		async (id: string) => {
+			try {
+				await fetchJson(`/api/events/${eventId}/participants/${id}`, {
+					method: "DELETE",
+				});
+				await refreshEvent();
+			} catch (error) {
+				console.error("Failed to remove participant", error);
+			}
+		},
+		[eventId, refreshEvent]
+	);
 
-  const addExpense = useCallback(
-    async (expense: Expense) => {
-      try {
-        await fetchJson(`/api/events/${eventId}/expenses`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: expense.name,
-            amount: expense.amount,
-            paidBy: expense.paidBy,
-            sharedBy: expense.sharedBy,
-          }),
-        });
-        await refreshEvent();
-      } catch (error) {
-        console.error("Failed to add expense", error);
-      }
-    },
-    [eventId, refreshEvent],
-  );
+	const addExpense = useCallback(
+		async (expense: Expense) => {
+			try {
+				await fetchJson(`/api/events/${eventId}/expenses`, {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({
+						name: expense.name,
+						amount: expense.amount,
+						paidBy: expense.paidBy,
+						sharedBy: expense.sharedBy,
+					}),
+				});
+				await refreshEvent();
+			} catch (error) {
+				console.error("Failed to add expense", error);
+			}
+		},
+		[eventId, refreshEvent]
+	);
 
-  const updateExpense = useCallback(async () => {
-    console.warn("updateExpense is not implemented yet");
-  }, []);
+	const updateExpense = useCallback(async () => {
+		console.warn("updateExpense is not implemented yet");
+	}, []);
 
-  const removeExpense = useCallback(
-    async (id: string) => {
-      try {
-        await fetchJson(`/api/events/${eventId}/expenses/${id}`, {
-          method: "DELETE",
-        });
-        await refreshEvent();
-      } catch (error) {
-        console.error("Failed to remove expense", error);
-      }
-    },
-    [eventId, refreshEvent],
-  );
+	const removeExpense = useCallback(
+		async (id: string) => {
+			try {
+				await fetchJson(`/api/events/${eventId}/expenses/${id}`, {
+					method: "DELETE",
+				});
+				await refreshEvent();
+			} catch (error) {
+				console.error("Failed to remove expense", error);
+			}
+		},
+		[eventId, refreshEvent]
+	);
 
-  const resetEvent = useCallback(() => {
-    setEvent(createEventModel("", eventId));
-  }, [eventId]);
+	const resetEvent = useCallback(() => {
+		setEvent(createEventModel("", eventId));
+	}, [eventId]);
 
-  const value = useMemo<EventContextValue>(
-    () => ({
-      event,
-      loading,
-      setEventName,
-      addParticipant,
-      updateParticipant,
-      removeParticipant,
-      addExpense,
-      updateExpense,
-      removeExpense,
-      resetEvent,
-    }),
-    [
-      addExpense,
-      addParticipant,
-      event,
-      loading,
-      removeExpense,
-      removeParticipant,
-      resetEvent,
-      setEventName,
-      updateExpense,
-      updateParticipant,
-    ],
-  );
+	const value = useMemo<EventContextValue>(
+		() => ({
+			event,
+			loading,
+			setEventName,
+			addParticipant,
+			updateParticipant,
+			removeParticipant,
+			addExpense,
+			updateExpense,
+			removeExpense,
+			resetEvent,
+		}),
+		[
+			addExpense,
+			addParticipant,
+			event,
+			loading,
+			removeExpense,
+			removeParticipant,
+			resetEvent,
+			setEventName,
+			updateExpense,
+			updateParticipant,
+		]
+	);
 
-  return <EventContext.Provider value={value}>{children}</EventContext.Provider>;
+	return (
+		<EventContext.Provider value={value}>{children}</EventContext.Provider>
+	);
 }
 
 export function useEvent() {
-  const ctx = useContext(EventContext);
-  if (!ctx) {
-    throw new Error("useEvent must be used within EventProvider");
-  }
-  return ctx;
+	const ctx = useContext(EventContext);
+	if (!ctx) {
+		throw new Error("useEvent must be used within EventProvider");
+	}
+	return ctx;
 }
