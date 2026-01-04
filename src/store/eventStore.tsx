@@ -92,11 +92,12 @@ export function EventProvider({
   }, [refreshEvent]);
 
   useEffect(() => {
-    if (!supabaseClient) {
+    const client = supabaseClient;
+    if (!client) {
       setRealtimeReady(false);
       return;
     }
-    const channel = supabaseClient
+    const channel = client
       .channel(`event-${eventId}`)
       .on(
         "postgres_changes",
@@ -137,7 +138,7 @@ export function EventProvider({
 
     return () => {
       setRealtimeReady(false);
-      supabaseClient.removeChannel(channel);
+      client.removeChannel(channel);
     };
   }, [eventId, refreshEvent]);
 
