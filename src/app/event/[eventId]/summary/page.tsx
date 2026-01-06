@@ -42,10 +42,15 @@ export default function SummaryPage() {
   }
 
   const handleShare = () => {
-    const overviewLines = balances
+    const detailLines = balances
       .map((balance) => {
         const name = participantsById[balance.participantId] ?? "Unknown";
-        return `${name}: paid ${formatCurrency(balance.paid)}, share ${formatCurrency(balance.share)}, net ${formatCurrency(balance.net)}`;
+        const paid = formatCurrency(balance.paid);
+        const share = formatCurrency(balance.share);
+        const net = balance.net;
+        const statusLabel = net >= 0 ? "Cobra" : "Debe";
+        const statusAmount = formatCurrency(Math.abs(net));
+        return `• ${name}\nPagó: ${paid} | Gastó: ${share} → ${statusLabel} ${statusAmount}`;
       })
       .join("\n");
 
@@ -55,12 +60,12 @@ export default function SummaryPage() {
             .map((t) => {
               const from = participantsById[t.from] ?? "Someone";
               const to = participantsById[t.to] ?? "Someone";
-              return `${from} owes ${formatCurrency(t.amount)} to ${to}`;
+              return `• ${from} → ${to}: ${formatCurrency(t.amount)}`;
             })
             .join("\n")
-        : "Everyone is settled 🎉";
+        : "Todos están saldados 🎉";
 
-    const message = `Dividamos — ${event.name || "Event"}\n\nOverview:\n${overviewLines}\n\nFinal result:\n${transactionsLines}`;
+    const message = `Dividamos — ${event.name || "Evento"}\n\nDetalles\n${detailLines}\n\nPagos finales\n${transactionsLines}`;
     const link = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(link, "_blank");
   };
