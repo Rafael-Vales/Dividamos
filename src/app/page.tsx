@@ -9,6 +9,9 @@ import { Input } from "../components/ui/Input";
 export default function Home() {
   const router = useRouter();
   const [name, setName] = useState("");
+  const [activeTab, setActiveTab] = useState<"create" | "instructions">(
+    "create",
+  );
 
   const isDisabled = useMemo(() => !name.trim(), [name]);
 
@@ -32,6 +35,8 @@ export default function Home() {
     router.push(`/event/${eventId}/participants`);
   };
 
+  const isCreateTab = activeTab === "create";
+
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
       <Card className="w-full max-w-md bg-gradient-to-b from-white to-[var(--surface)]">
@@ -50,18 +55,83 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-3">
-            <Input
-              label="Event name"
-              placeholder="e.g. Trip to Cabo"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
+          <div
+            role="tablist"
+            aria-label="Inicio"
+            className="flex rounded-full bg-[var(--surface)] p-1 text-xs font-semibold"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isCreateTab}
+              aria-controls="panel-create"
+              onClick={() => setActiveTab("create")}
+              className={`flex-1 rounded-full px-3 py-2 transition ${
+                isCreateTab
+                  ? "bg-white text-[var(--foreground)] shadow-sm"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
+              }`}
+            >
+              Crear evento
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isCreateTab}
+              aria-controls="panel-instructions"
+              onClick={() => setActiveTab("instructions")}
+              className={`flex-1 rounded-full px-3 py-2 transition ${
+                !isCreateTab
+                  ? "bg-white text-[var(--foreground)] shadow-sm"
+                  : "text-[var(--muted)] hover:text-[var(--foreground)]"
+              }`}
+            >
+              Instrucciones
+            </button>
           </div>
 
-          <Button type="submit" fullWidth disabled={isDisabled}>
-            Create event ↗
-          </Button>
+          {isCreateTab ? (
+            <div
+              id="panel-create"
+              role="tabpanel"
+              aria-labelledby="tab-create"
+              className="flex flex-col gap-6"
+            >
+              <div className="flex flex-col gap-3">
+                <Input
+                  label="Nombre del evento"
+                  placeholder="Ej: Asado del domingo"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </div>
+
+              <Button type="submit" fullWidth disabled={isDisabled}>
+                Crear evento ↗
+              </Button>
+            </div>
+          ) : (
+            <div
+              id="panel-instructions"
+              role="tabpanel"
+              aria-labelledby="tab-instructions"
+              className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-white p-4 text-sm text-[var(--foreground)]"
+            >
+              <p className="text-sm font-semibold text-[var(--foreground)]">
+                Pasos rápidos
+              </p>
+              <ol className="flex list-inside list-decimal flex-col gap-2 text-[var(--muted)]">
+                <li>Creá el evento con un nombre.</li>
+                <li>Compartí el link con tu grupo.</li>
+                <li>Agregá participantes y gastos.</li>
+                <li>Revisá el resumen y quién le debe a quién.</li>
+              </ol>
+              <p className="text-xs text-[var(--muted)]">
+                Todo se actualiza en tiempo real mientras el evento está
+                abierto.
+              </p>
+            </div>
+          )}
 
           <div className="flex items-center justify-center gap-2 text-xs text-[var(--muted)]">
             <a className="hover:text-[var(--foreground)]" href="#">
