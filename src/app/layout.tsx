@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Dividamos — Split bills, not friendships",
+  title: "Dividamos — Divide gastos, no amistades",
   description: "Crea juntadas, divide gastos y comparte el resumen por WhatsApp.",
 };
 

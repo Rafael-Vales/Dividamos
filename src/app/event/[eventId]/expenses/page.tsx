@@ -81,19 +81,19 @@ export default function ExpensesPage() {
     const trimmed = expenseName.trim();
     const parsedAmount = parseFloat(amount);
     if (!trimmed) {
-      setError("Expense name is required.");
+      setError("El nombre del gasto es obligatorio.");
       return;
     }
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      setError("Amount must be greater than 0.");
+      setError("El monto debe ser mayor a 0.");
       return;
     }
     if (!currentPaidBy) {
-      setError("Select who paid.");
+      setError("Selecciona quien pago.");
       return;
     }
     if (!currentSharedBy.length) {
-      setError("Select at least one participant.");
+      setError("Selecciona al menos un participante.");
       return;
     }
 
@@ -121,7 +121,7 @@ export default function ExpensesPage() {
   };
 
   const confirmRemove = (id: string, name: string) => {
-    const ok = window.confirm(`Delete expense "${name}"?`);
+    const ok = window.confirm(`Eliminar gasto "${name}"?`);
     if (!ok) return;
     removeExpense(id);
   };
@@ -139,10 +139,10 @@ export default function ExpensesPage() {
         </button>
         <div>
           <p className="text-sm uppercase tracking-[0.08em] text-[var(--muted)]">
-            {event.name || "Event"}
+            {event.name || "Evento"}
           </p>
           <h1 className="text-2xl font-semibold text-[var(--foreground)]">
-            Expenses
+            Gastos
           </h1>
         </div>
       </div>
@@ -151,22 +151,22 @@ export default function ExpensesPage() {
         <div className="flex flex-col gap-6 p-6">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-[var(--muted)]">
-              Add new expense
+              Agregar nuevo gasto
             </p>
             <span className="rounded-full bg-[var(--primary)]/10 px-3 py-1 text-xs font-semibold text-[var(--primary)]">
-              {event.participants.length} people
+              {event.participants.length} personas
             </span>
           </div>
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input
-                label="Expense Name"
-                placeholder="e.g. Pizza"
+                label="Nombre del gasto"
+                placeholder="Ej: Pizza"
                 value={expenseName}
                 onChange={(e) => setExpenseName(e.target.value)}
               />
               <Input
-                label="Amount"
+                label="Monto"
                 type="number"
                 min={0}
                 step="0.01"
@@ -178,7 +178,7 @@ export default function ExpensesPage() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--muted)]">
-                Paid by
+                Pagado por
                 <div className="flex items-center gap-3 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--card)] px-4 py-3">
                   <select
                     value={currentPaidBy}
@@ -194,7 +194,7 @@ export default function ExpensesPage() {
                 </div>
               </label>
               <label className="flex flex-col gap-2 text-sm font-semibold text-[var(--muted)]">
-                Who shared this expense?
+                Quienes comparten este gasto?
                 <div className="flex flex-wrap gap-2">
                   {event.participants.map((participant) => (
                     <SelectablePill
@@ -213,7 +213,7 @@ export default function ExpensesPage() {
             </div>
 
             <Button type="submit" fullWidth>
-              Save Expense
+              Guardar gasto
             </Button>
             {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
           </form>
@@ -222,7 +222,7 @@ export default function ExpensesPage() {
 
       <div className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold uppercase tracking-[0.08em] text-[var(--muted)]">
-          Added expenses
+          Gastos agregados
         </h2>
         <div className="flex flex-col gap-3">
           {event.expenses.map((expense) => {
@@ -247,7 +247,7 @@ export default function ExpensesPage() {
                       {expense.name}
                     </span>
                     <span className="text-xs text-[var(--muted)]">
-                      Paid by {payer?.name ?? "Unknown"}
+                      Pagado por {payer?.name ?? "Desconocido"}
                     </span>
                   </div>
                   <div className="flex items-center gap-3">
@@ -272,7 +272,7 @@ export default function ExpensesPage() {
                       ))
                     ) : (
                       <span className="text-xs text-[var(--muted)]">
-                        No participants selected
+                        No hay participantes seleccionados
                       </span>
                     )}
                     <div className="ml-auto">
@@ -280,9 +280,9 @@ export default function ExpensesPage() {
                         type="button"
                         onClick={() => confirmRemove(expense.id, expense.name)}
                         className="text-xs font-semibold text-[var(--muted)] underline-offset-4 hover:text-[var(--danger)] hover:underline"
-                        aria-label={`Delete ${expense.name}`}
+                        aria-label={`Eliminar ${expense.name}`}
                       >
-                        Delete
+                        Eliminar
                       </button>
                     </div>
                   </div>
@@ -292,7 +292,7 @@ export default function ExpensesPage() {
           })}
           {event.expenses.length === 0 && (
             <div className="rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-white px-4 py-6 text-center text-sm text-[var(--muted)]">
-              No expenses yet. Add your first one above.
+              Todavia no hay gastos. Agrega el primero arriba.
             </div>
           )}
         </div>
@@ -304,7 +304,7 @@ export default function ExpensesPage() {
           onClick={() => router.push(`/event/${eventId}/summary`)}
           disabled={disableSummary}
         >
-          View summary
+          Ver resumen
         </Button>
       </div>
     </main>

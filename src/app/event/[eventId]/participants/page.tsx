@@ -28,10 +28,10 @@ export default function ParticipantsPage() {
     const shareLink = `${window.location.origin}/event/${eventId}`;
     try {
       await navigator.clipboard.writeText(shareLink);
-      alert("Link copied! Share it so others can join and add expenses.");
+      alert("Link copiado. Compartilo para que otros se sumen y agreguen gastos.");
     } catch (copyError) {
       console.error("Failed to copy link", copyError);
-      alert("Copy failed. Please copy this link manually:\n" + shareLink);
+      alert("No se pudo copiar. Copia este link manualmente:\n" + shareLink);
     }
   };
 
@@ -39,14 +39,14 @@ export default function ParticipantsPage() {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) {
-      setError("Please enter a name.");
+      setError("Ingresa un nombre.");
       return;
     }
     const exists = event.participants.some(
       (p) => p.name.trim().toLowerCase() === trimmed.toLowerCase(),
     );
     if (exists) {
-      setError("That participant is already in the list.");
+      setError("Ese participante ya esta en la lista.");
       return;
     }
     await addParticipant(createParticipant(trimmed));
@@ -55,7 +55,7 @@ export default function ParticipantsPage() {
   };
 
   const handleRemove = (id: string, participantName: string) => {
-    const ok = window.confirm(`Remove ${participantName} from this event?`);
+    const ok = window.confirm(`Quitar a ${participantName} de este evento?`);
     if (!ok) return;
     removeParticipant(id);
   };
@@ -66,10 +66,10 @@ export default function ParticipantsPage() {
         <Card>
           <div className="flex flex-col gap-4 p-8">
             <h1 className="text-xl font-semibold text-[var(--foreground)]">
-              Loading event...
+              Cargando evento...
             </h1>
             <p className="text-sm text-[var(--muted)]">
-              Pulling the latest participants from Supabase.
+              Cargando los participantes mas recientes.
             </p>
           </div>
         </Card>
@@ -90,10 +90,10 @@ export default function ParticipantsPage() {
         </button>
         <div>
           <p className="text-sm uppercase tracking-[0.08em] text-[var(--muted)]">
-            {event.name || "New event"}
+            {event.name || "Nuevo evento"}
           </p>
           <h1 className="text-2xl font-semibold text-[var(--foreground)]">
-            Participants
+            Participantes
           </h1>
         </div>
       </div>
@@ -101,7 +101,7 @@ export default function ParticipantsPage() {
       <Card>
         <div className="flex flex-col gap-4 p-6">
           <p className="text-sm text-[var(--muted)]">
-            Add everyone involved in this event
+            Agrega a todos los participantes del evento
           </p>
           <div className="flex flex-col gap-3">
             {event.participants.map((participant) => (
@@ -116,7 +116,7 @@ export default function ParticipantsPage() {
                       {participant.name}
                     </span>
                     <span className="text-xs text-[var(--muted)]">
-                      Added manually
+                      Agregado manualmente
                     </span>
                   </div>
                 </div>
@@ -124,21 +124,21 @@ export default function ParticipantsPage() {
                   type="button"
                   className="text-sm text-[var(--danger)] underline-offset-4 hover:underline"
                   onClick={() => handleRemove(participant.id, participant.name)}
-                  aria-label={`Remove ${participant.name}`}
+                  aria-label={`Quitar ${participant.name}`}
                 >
-                  Remove
+                  Quitar
                 </button>
               </div>
             ))}
             {event.participants.length === 0 && (
               <div className="rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-white px-4 py-6 text-center text-sm text-[var(--muted)]">
-                No participants yet. Add at least one to continue.
+                Todavia no hay participantes. Agrega al menos uno para continuar.
               </div>
             )}
           </div>
           <form onSubmit={handleAdd} className="flex flex-col gap-3">
             <Input
-              placeholder="Add a name"
+              placeholder="Agregar nombre"
               value={name}
               onChange={(e) => setName(e.target.value)}
               actionSlot={
@@ -146,7 +146,7 @@ export default function ParticipantsPage() {
                   type="submit"
                   className="rounded-full bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-white"
                 >
-                  Add
+                  Agregar
                 </button>
               }
             />
@@ -157,18 +157,18 @@ export default function ParticipantsPage() {
 
       <div className="mt-auto flex flex-col gap-3">
         <Button variant="secondary" fullWidth onClick={handleCopyLink}>
-          Copy shareable link
+          Copiar link para compartir
         </Button>
         <Button
           fullWidth
           onClick={() => router.push(`/event/${eventId}/expenses`)}
           disabled={disableContinue}
         >
-          Continue
+          Continuar
         </Button>
         {isFromShareLink && (
           <p className="mt-2 text-center text-xs text-[var(--muted)]">
-            You opened a shared event. Add your name or pick yourself from the list, then continue.
+            Abriste un evento compartido. Agrega tu nombre o elegi tu nombre de la lista y continua.
           </p>
         )}
       </div>

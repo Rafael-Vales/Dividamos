@@ -50,7 +50,7 @@ export default function Home() {
                 Dividamos
               </h1>
               <p className="text-sm text-[var(--muted)]">
-                Split bills, not friendships.
+                Divide gastos, no amistades.
               </p>
             </div>
           </div>
@@ -135,11 +135,11 @@ export default function Home() {
 
           <div className="flex items-center justify-center gap-2 text-xs text-[var(--muted)]">
             <a className="hover:text-[var(--foreground)]" href="#">
-              Login
+              Ingresar
             </a>
             <span>•</span>
             <a className="hover:text-[var(--foreground)]" href="#">
-              Terms
+              Terminos
             </a>
           </div>
         </form>

@@ -30,10 +30,10 @@ export default function SummaryPage() {
         <Card>
           <div className="flex flex-col gap-4 p-8">
             <h1 className="text-xl font-semibold text-[var(--foreground)]">
-              Loading event...
+              Cargando evento...
             </h1>
             <p className="text-sm text-[var(--muted)]">
-              Pulling the latest participants and expenses.
+              Cargando participantes y gastos mas recientes.
             </p>
           </div>
         </Card>
@@ -44,7 +44,7 @@ export default function SummaryPage() {
   const handleShare = () => {
     const detailLines = balances
       .map((balance) => {
-        const name = participantsById[balance.participantId] ?? "Unknown";
+        const name = participantsById[balance.participantId] ?? "Desconocido";
         const paid = formatCurrency(balance.paid);
         const share = formatCurrency(balance.share);
         const net = balance.net;
@@ -58,8 +58,8 @@ export default function SummaryPage() {
       transactions.length > 0
         ? transactions
             .map((t) => {
-              const from = participantsById[t.from] ?? "Someone";
-              const to = participantsById[t.to] ?? "Someone";
+              const from = participantsById[t.from] ?? "Alguien";
+              const to = participantsById[t.to] ?? "Alguien";
               return `${from} → ${to}: ${formatCurrency(t.amount)}`;
             })
             .join("\n")
@@ -76,13 +76,13 @@ export default function SummaryPage() {
         <Card>
           <div className="flex flex-col gap-4 p-8">
             <h1 className="text-xl font-semibold text-[var(--foreground)]">
-              Nothing to settle yet
+              Nada para saldar todavia
             </h1>
             <p className="text-sm text-[var(--muted)]">
-              Add some expenses to see the summary and settlement.
+              Agrega gastos para ver el resumen y saldar.
             </p>
             <Button onClick={() => router.push(`/event/${eventId}/expenses`)}>
-              Add expenses
+              Agregar gastos
             </Button>
           </div>
         </Card>
@@ -103,10 +103,10 @@ export default function SummaryPage() {
         </button>
         <div>
           <p className="text-sm uppercase tracking-[0.08em] text-[var(--muted)]">
-            {event.name || "Event"}
+            {event.name || "Evento"}
           </p>
           <h1 className="text-2xl font-semibold text-[var(--foreground)]">
-            Summary
+            Resumen
           </h1>
         </div>
       </div>
@@ -115,10 +115,10 @@ export default function SummaryPage() {
         <div className="flex flex-col gap-4 p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-[var(--foreground)]">
-              Overview
+              Resumen general
             </h2>
             <span className="rounded-full bg-[var(--primary)]/10 px-3 py-1 text-xs font-semibold text-[var(--primary)]">
-              {event.expenses.length} expenses
+              {event.expenses.length} gastos
             </span>
           </div>
 
@@ -131,7 +131,7 @@ export default function SummaryPage() {
                   ? "text-[var(--danger)]"
                   : "text-[var(--muted)]";
               const participantName =
-                participantsById[balance.participantId] ?? "Someone";
+                participantsById[balance.participantId] ?? "Alguien";
               return (
                 <div
                   key={balance.participantId}
@@ -144,14 +144,14 @@ export default function SummaryPage() {
                         {participantName}
                       </span>
                       <span className="text-xs text-[var(--muted)]">
-                        Paid: {formatCurrency(balance.paid)} • Share:{" "}
+                        Pago: {formatCurrency(balance.paid)} • Gasto:{" "}
                         {formatCurrency(balance.share)}
                       </span>
                     </div>
                   </div>
                   <div className={`text-sm font-semibold ${netColor}`}>
                     {balance.net === 0
-                      ? "Settled"
+                      ? "Saldado"
                       : netPositive
                         ? `+${formatCurrency(balance.net)}`
                         : formatCurrency(balance.net)}
@@ -166,36 +166,40 @@ export default function SummaryPage() {
       <Card>
         <div className="flex flex-col gap-4 p-6">
           <h2 className="text-lg font-semibold text-[var(--foreground)]">
-            Final result
+            Resultado final
           </h2>
           <div className="flex flex-col gap-3">
             {transactions.length === 0 ? (
               <div className="rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-white px-4 py-6 text-center text-sm text-[var(--muted)]">
-                Everyone is settled 🎉
+                Todos estan saldados 🎉
               </div>
             ) : (
               transactions.map((transaction) => {
-                const fromName = participantsById[transaction.from] ?? "Someone";
-                const toName = participantsById[transaction.to] ?? "Someone";
+                const fromName = participantsById[transaction.from] ?? "Alguien";
+                const toName = participantsById[transaction.to] ?? "Alguien";
                 return (
                   <div
                     key={`${transaction.from}-${transaction.to}-${transaction.amount}`}
-                    className="flex items-center justify-between rounded-[var(--radius)] border border-[var(--border)] bg-white px-4 py-3 shadow-sm"
+                    className="flex items-center gap-4 rounded-[var(--radius)] border border-[var(--border)] bg-white px-4 py-3 shadow-sm"
                   >
                     <div className="flex items-center gap-3">
-                      <Avatar name={fromName} />
-                      <div className="flex flex-col">
-                        <span className="text-sm text-[var(--muted)]">owes</span>
-                        <span className="text-base font-semibold text-[var(--foreground)]">
-                          {formatCurrency(transaction.amount)}
-                        </span>
-                      </div>
+                      <Avatar name={fromName} size={40} />
                       <span className="text-lg text-[var(--muted)]">→</span>
-                      <Avatar name={toName} />
+                      <Avatar name={toName} size={40} />
                     </div>
-                    <div className="text-xs text-[var(--muted)]">
-                      {fromName} to {toName}
-                    </div>
+                    <p className="text-sm text-[var(--muted)]">
+                      <span className="font-semibold text-[var(--foreground)]">
+                        {fromName}
+                      </span>{" "}
+                      debe{" "}
+                      <span className="font-semibold text-[var(--primary-strong)]">
+                        {formatCurrency(transaction.amount)}
+                      </span>{" "}
+                      a{" "}
+                      <span className="font-semibold text-[var(--foreground)]">
+                        {toName}
+                      </span>
+                    </p>
                   </div>
                 );
               })
@@ -210,9 +214,9 @@ export default function SummaryPage() {
           fullWidth
           onClick={() => router.push(`/event/${eventId}/expenses`)}
         >
-          Back to expenses
+          Volver a gastos
         </Button>
-        <Button fullWidth onClick={handleShare}>Send via WhatsApp</Button>
+        <Button fullWidth onClick={handleShare}>Enviar por WhatsApp</Button>
       </div>
     </main>
   );
