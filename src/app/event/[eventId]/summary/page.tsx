@@ -50,9 +50,9 @@ export default function SummaryPage() {
         const net = balance.net;
         const statusLabel = net >= 0 ? "Cobra" : "Debe";
         const statusAmount = formatCurrency(Math.abs(net));
-        return `• ${name}\nPagó: ${paid} | Gastó: ${share} → ${statusLabel} ${statusAmount}`;
+        return `${name}\nPagó: ${paid}\nGastó: ${share}\n*${statusLabel} ${statusAmount}*`;
       })
-      .join("\n");
+      .join("\n\n");
 
     const transactionsLines =
       transactions.length > 0
@@ -60,12 +60,12 @@ export default function SummaryPage() {
             .map((t) => {
               const from = participantsById[t.from] ?? "Someone";
               const to = participantsById[t.to] ?? "Someone";
-              return `• ${from} → ${to}: ${formatCurrency(t.amount)}`;
+              return `${from} → ${to}: ${formatCurrency(t.amount)}`;
             })
             .join("\n")
         : "Todos están saldados 🎉";
 
-    const message = `Dividamos — ${event.name || "Evento"}\n\nDetalles\n${detailLines}\n\nPagos finales\n${transactionsLines}`;
+    const message = `Dividamos — ${event.name || "Evento"}\n\nResumen por persona\n\n${detailLines}\n\n⸻\n\nPagos finales\n${transactionsLines}`;
     const link = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(link, "_blank");
   };
