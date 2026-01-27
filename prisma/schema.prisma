@@ -17,9 +17,39 @@ datasource db {
 model Event {
   id           String        @id @default(uuid())
   name         String
+  createdById  String?
   createdAt    DateTime      @default(now())
   participants Participant[]
   expenses     Expense[]
+  members      EventMember[]
+
+  createdBy    Profile?      @relation("EventsCreated", fields: [createdById], references: [userId], onDelete: SetNull)
+
+  @@index([createdById])
+}
+
+model Profile {
+  userId     String       @id
+  name       String
+  email      String?
+  avatarUrl  String?
+  createdAt  DateTime     @default(now())
+
+  eventsCreated Event[]      @relation("EventsCreated")
+  memberships   EventMember[]
+}
+
+model EventMember {
+  eventId   String
+  userId    String
+  role      String
+  createdAt DateTime @default(now())
+
+  event   Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  profile Profile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@id([eventId, userId])
+  @@index([userId])
 }
 
 model Participant {

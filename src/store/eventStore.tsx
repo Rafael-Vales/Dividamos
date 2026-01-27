@@ -50,6 +50,7 @@ export function EventProvider({
 	);
 	const [loading, setLoading] = useState(true);
 	const [realtimeReady, setRealtimeReady] = useState(false);
+	const [accessToken, setAccessToken] = useState<string | null>(null);
 	const isFetching = useRef(false);
 	const pendingRefresh = useRef(false);
 
@@ -79,6 +80,36 @@ export function EventProvider({
 	useEffect(() => {
 		refreshEvent();
 	}, [refreshEvent]);
+
+	useEffect(() => {
+		const client = supabaseClient;
+		if (!client) return;
+		let isMounted = true;
+
+		client.auth.getSession().then(({ data }) => {
+			if (!isMounted) return;
+			setAccessToken(data.session?.access_token ?? null);
+		});
+
+		const { data } = client.auth.onAuthStateChange((_event, session) => {
+			setAccessToken(session?.access_token ?? null);
+		});
+
+		return () => {
+			isMounted = false;
+			data.subscription.unsubscribe();
+		};
+	}, []);
+
+	useEffect(() => {
+		if (!accessToken) return;
+		fetch(`/api/events/${eventId}/join`, {
+			method: "POST",
+			headers: { Authorization: `Bearer ${accessToken}` },
+		}).catch((error) => {
+			console.error("Failed to join event", error);
+		});
+	}, [accessToken, eventId]);
 
 	useEffect(() => {
 		const handleVisibility = () => {

@@ -1,19 +1,41 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Input } from "../components/ui/Input";
+import { supabaseClient } from "../lib/supabaseClient";
 
 export default function Home() {
   const router = useRouter();
   const [name, setName] = useState("");
+  const [accessToken, setAccessToken] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"create" | "instructions">(
     "create",
   );
 
   const isDisabled = useMemo(() => !name.trim(), [name]);
+
+  useEffect(() => {
+    const client = supabaseClient;
+    if (!client) return;
+    let isMounted = true;
+
+    client.auth.getSession().then(({ data }) => {
+      if (!isMounted) return;
+      setAccessToken(data.session?.access_token ?? null);
+    });
+
+    const { data } = client.auth.onAuthStateChange((_event, session) => {
+      setAccessToken(session?.access_token ?? null);
+    });
+
+    return () => {
+      isMounted = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -25,7 +47,10 @@ export default function Home() {
     try {
       await fetch("/api/events", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
         body: JSON.stringify({ id: eventId, name: trimmed }),
       });
     } catch (error) {
@@ -134,13 +159,21 @@ export default function Home() {
           )}
 
           <div className="flex items-center justify-center gap-2 text-xs text-[var(--muted)]">
-            <a className="hover:text-[var(--foreground)]" href="#">
+            <a className="hover:text-[var(--foreground)]" href="/auth">
               Ingresar
             </a>
             <span>•</span>
             <a className="hover:text-[var(--foreground)]" href="#">
               Terminos
             </a>
+            {accessToken && (
+              <>
+                <span>•</span>
+                <a className="hover:text-[var(--foreground)]" href="/events">
+                  Mis eventos
+                </a>
+              </>
+            )}
           </div>
         </form>
       </Card>

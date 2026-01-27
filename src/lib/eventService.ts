@@ -12,17 +12,72 @@ export async function getEvent(prisma: PrismaClient, eventId: string) {
   return event ? mapEvent(event) : null;
 }
 
-export async function createEvent(prisma: PrismaClient, id: string, name: string) {
+export async function createEvent(
+  prisma: PrismaClient,
+  id: string,
+  name: string,
+  createdById?: string | null,
+) {
   const trimmed = name.trim();
   if (!trimmed) {
     throw new Error("Event name is required.");
   }
-  const event = await prisma.event.upsert({
-    where: { id },
-    update: { name: trimmed },
-    create: { id, name: trimmed },
+  if (!createdById) {
+    return prisma.event.upsert({
+      where: { id },
+      update: { name: trimmed },
+      create: { id, name: trimmed },
+    });
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const event = await tx.event.upsert({
+      where: { id },
+      update: { name: trimmed, createdById },
+      create: { id, name: trimmed, createdById },
+    });
+
+    await tx.eventMember.upsert({
+      where: { eventId_userId: { eventId: id, userId: createdById } },
+      update: { role: "owner" },
+      create: { eventId: id, userId: createdById, role: "owner" },
+    });
+
+    return event;
   });
-  return event;
+}
+
+export async function ensureEventMember(
+  prisma: PrismaClient,
+  eventId: string,
+  userId: string,
+  role = "member",
+) {
+  return prisma.eventMember.upsert({
+    where: { eventId_userId: { eventId, userId } },
+    update: { role },
+    create: { eventId, userId, role },
+  });
+}
+
+export async function listUserEvents(prisma: PrismaClient, userId: string) {
+  return prisma.eventMember.findMany({
+    where: { userId },
+    include: { event: true },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
+export async function deleteEvent(prisma: PrismaClient, eventId: string, userId: string) {
+  const membership = await prisma.eventMember.findUnique({
+    where: { eventId_userId: { eventId, userId } },
+  });
+
+  if (!membership || membership.role !== "owner") {
+    throw new Error("Not authorized to delete event.");
+  }
+
+  await prisma.event.delete({ where: { id: eventId } });
 }
 
 export async function addParticipant(
