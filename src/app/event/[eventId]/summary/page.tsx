@@ -1,12 +1,11 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Avatar } from "../../../../components/ui/Avatar";
 import { Button } from "../../../../components/ui/Button";
 import { Card } from "../../../../components/ui/Card";
 import { calculateBalances, settleDebts } from "../../../../domain";
-import { supabaseClient } from "../../../../lib/supabaseClient";
 import { useEvent } from "../../../../store/eventStore";
 import { formatCurrency } from "../../../../utils/formatCurrency";
 
@@ -14,9 +13,6 @@ export default function SummaryPage() {
   const router = useRouter();
   const { eventId } = useParams<{ eventId: string }>();
   const { event, loading } = useEvent();
-  const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const balances = useMemo(() => calculateBalances(event), [event]);
   const transactions = useMemo(() => settleDebts(balances), [balances]);
   const participantsById = useMemo(
@@ -27,26 +23,6 @@ export default function SummaryPage() {
       }, {}),
     [event.participants],
   );
-
-  useEffect(() => {
-    const client = supabaseClient;
-    if (!client) return;
-    let isMounted = true;
-
-    client.auth.getSession().then(({ data }) => {
-      if (!isMounted) return;
-      setAccessToken(data.session?.access_token ?? null);
-    });
-
-    const { data } = client.auth.onAuthStateChange((_event, session) => {
-      setAccessToken(session?.access_token ?? null);
-    });
-
-    return () => {
-      isMounted = false;
-      data.subscription.unsubscribe();
-    };
-  }, []);
 
   if (loading) {
     return (
@@ -92,35 +68,6 @@ export default function SummaryPage() {
     const message = `Dividamos — ${event.name || "Evento"}\n\nResumen por persona\n\n${detailLines}\n\n⸻\n\nPagos finales\n${transactionsLines}`;
     const link = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(link, "_blank");
-  };
-
-  const handleDelete = async () => {
-    if (!accessToken) {
-      router.push("/auth");
-      return;
-    }
-    const ok = window.confirm(
-      "Eliminar este evento? Esta accion no se puede deshacer."
-    );
-    if (!ok) return;
-    setDeleteError(null);
-    setDeleting(true);
-    try {
-      const res = await fetch(`/api/events/${eventId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      if (!res.ok) {
-        const message = await res.text();
-        throw new Error(message || "No se pudo eliminar el evento.");
-      }
-      router.push("/");
-    } catch (error) {
-      console.error("Failed to delete event", error);
-      setDeleteError("No se pudo eliminar el evento.");
-    } finally {
-      setDeleting(false);
-    }
   };
 
   if (!event.expenses.length) {
@@ -276,16 +223,6 @@ export default function SummaryPage() {
         <Button variant="secondary" fullWidth onClick={() => router.push("/")}>
           Volver al inicio
         </Button>
-        <Button
-          fullWidth
-          onClick={handleDelete}
-          disabled={deleting}
-        >
-          {deleting ? "Eliminando..." : "Eliminar evento"}
-        </Button>
-        {deleteError && (
-          <p className="text-center text-sm text-[var(--danger)]">{deleteError}</p>
-        )}
       </div>
     </main>
   );

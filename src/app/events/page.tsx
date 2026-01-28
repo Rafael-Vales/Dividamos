@@ -157,7 +157,10 @@ export default function EventsPage() {
                   Abrir
                 </Button>
                 {eventItem.role === "owner" && (
-                  <Button onClick={() => handleDelete(eventItem.eventId)}>
+                  <Button
+                    variant="danger"
+                    onClick={() => handleDelete(eventItem.eventId)}
+                  >
                     Eliminar
                   </Button>
                 )}
