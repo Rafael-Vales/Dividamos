@@ -68,6 +68,28 @@ export async function listUserEvents(prisma: PrismaClient, userId: string) {
   });
 }
 
+export async function getEventMember(
+  prisma: PrismaClient,
+  eventId: string,
+  userId: string,
+) {
+  return prisma.eventMember.findUnique({
+    where: { eventId_userId: { eventId, userId } },
+  });
+}
+
+export async function requireEventMember(
+  prisma: PrismaClient,
+  eventId: string,
+  userId: string,
+) {
+  const membership = await getEventMember(prisma, eventId, userId);
+  if (!membership) {
+    throw new Error("Not authorized for this event.");
+  }
+  return membership;
+}
+
 export async function deleteEvent(prisma: PrismaClient, eventId: string, userId: string) {
   const membership = await prisma.eventMember.findUnique({
     where: { eventId_userId: { eventId, userId } },

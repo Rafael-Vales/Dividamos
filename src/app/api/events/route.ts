@@ -15,10 +15,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "id and name are required" }, { status: 400 });
     }
     const user = await getUserFromRequest(req);
-    if (user) {
-      await upsertProfileFromUser(prisma, user);
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    await createEvent(prisma, id, name, user?.id ?? null);
+    await upsertProfileFromUser(prisma, user);
+    await createEvent(prisma, id, name, user.id);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Failed to create event", error);

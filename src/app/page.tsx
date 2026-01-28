@@ -42,6 +42,11 @@ export default function Home() {
     const trimmed = name.trim();
     if (!trimmed) return;
 
+    if (!accessToken) {
+      router.push("/auth");
+      return;
+    }
+
     const eventId = crypto.randomUUID();
 
     try {
@@ -49,7 +54,7 @@ export default function Home() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({ id: eventId, name: trimmed }),
       });

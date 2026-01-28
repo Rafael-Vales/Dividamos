@@ -13,7 +13,7 @@ export default function ParticipantsPage() {
   const router = useRouter();
   const { eventId } = useParams<{ eventId: string }>();
   const searchParams = useSearchParams();
-  const { event, loading, addParticipant, removeParticipant } = useEvent();
+  const { event, loading, addParticipant, removeParticipant, canEdit } = useEvent();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +37,10 @@ export default function ParticipantsPage() {
 
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
+    if (!canEdit) {
+      setError("Inicia sesion para agregar participantes.");
+      return;
+    }
     const trimmed = name.trim();
     if (!trimmed) {
       setError("Ingresa un nombre.");
@@ -55,6 +59,10 @@ export default function ParticipantsPage() {
   };
 
   const handleRemove = (id: string, participantName: string) => {
+    if (!canEdit) {
+      setError("Inicia sesion para quitar participantes.");
+      return;
+    }
     const ok = window.confirm(`Quitar a ${participantName} de este evento?`);
     if (!ok) return;
     removeParticipant(id);
@@ -100,6 +108,18 @@ export default function ParticipantsPage() {
 
       <Card>
         <div className="flex flex-col gap-4 p-6">
+          {!canEdit && (
+            <div className="rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-white px-4 py-3 text-sm text-[var(--muted)]">
+              Estas en modo solo lectura. Inicia sesion para agregar o quitar participantes.
+              <button
+                type="button"
+                onClick={() => router.push("/auth")}
+                className="ml-2 text-[var(--primary)] underline-offset-4 hover:underline"
+              >
+                Ingresar
+              </button>
+            </div>
+          )}
           <p className="text-sm text-[var(--muted)]">
             Agrega a todos los participantes del evento
           </p>
@@ -125,6 +145,7 @@ export default function ParticipantsPage() {
                   className="text-sm text-[var(--danger)] underline-offset-4 hover:underline"
                   onClick={() => handleRemove(participant.id, participant.name)}
                   aria-label={`Quitar ${participant.name}`}
+                  disabled={!canEdit}
                 >
                   Quitar
                 </button>
@@ -145,6 +166,7 @@ export default function ParticipantsPage() {
                 <button
                   type="submit"
                   className="rounded-full bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-white"
+                  disabled={!canEdit}
                 >
                   Agregar
                 </button>

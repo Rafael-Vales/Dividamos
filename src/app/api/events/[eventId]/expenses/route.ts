@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../../lib/prisma";
-import { addExpense } from "../../../../../lib/eventService";
+import { addExpense, requireEventMember } from "../../../../../lib/eventService";
+import { getUserFromRequest } from "../../../../../lib/supabaseServer";
 
 type Params = { params: Promise<{ eventId: string }> };
 
@@ -8,7 +9,12 @@ export const runtime = "nodejs";
 
 export async function POST(req: Request, { params }: Params) {
   try {
+    const user = await getUserFromRequest(req);
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     const { eventId } = await params;
+    await requireEventMember(prisma, eventId, user.id);
     const body = (await req.json()) as {
       name?: string;
       amount?: number;

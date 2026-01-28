@@ -15,7 +15,7 @@ import { formatCurrency } from "../../../../utils/formatCurrency";
 export default function ExpensesPage() {
   const router = useRouter();
   const { eventId } = useParams<{ eventId: string }>();
-  const { event, loading, addExpense, removeExpense } = useEvent();
+  const { event, loading, addExpense, removeExpense, canEdit } = useEvent();
 
   const [expenseName, setExpenseName] = useState("");
   const [amount, setAmount] = useState("");
@@ -78,6 +78,10 @@ export default function ExpensesPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!canEdit) {
+      setError("Inicia sesion para agregar gastos.");
+      return;
+    }
     const trimmed = expenseName.trim();
     const parsedAmount = parseFloat(amount);
     if (!trimmed) {
@@ -121,10 +125,31 @@ export default function ExpensesPage() {
   };
 
   const confirmRemove = (id: string, name: string) => {
+    if (!canEdit) {
+      setError("Inicia sesion para eliminar gastos.");
+      return;
+    }
     const ok = window.confirm(`Eliminar gasto "${name}"?`);
     if (!ok) return;
     removeExpense(id);
   };
+
+  if (loading) {
+    return (
+      <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col items-center justify-center px-4 py-8 text-center">
+        <Card>
+          <div className="flex flex-col gap-4 p-8">
+            <h1 className="text-xl font-semibold text-[var(--foreground)]">
+              Cargando evento...
+            </h1>
+            <p className="text-sm text-[var(--muted)]">
+              Cargando participantes y gastos mas recientes.
+            </p>
+          </div>
+        </Card>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-4 py-8">
@@ -149,6 +174,18 @@ export default function ExpensesPage() {
 
       <Card>
         <div className="flex flex-col gap-6 p-6">
+          {!canEdit && (
+            <div className="rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-white px-4 py-3 text-sm text-[var(--muted)]">
+              Estas en modo solo lectura. Inicia sesion para agregar o quitar gastos.
+              <button
+                type="button"
+                onClick={() => router.push("/auth")}
+                className="ml-2 text-[var(--primary)] underline-offset-4 hover:underline"
+              >
+                Ingresar
+              </button>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-[var(--muted)]">
               Agregar nuevo gasto
@@ -164,6 +201,7 @@ export default function ExpensesPage() {
                 placeholder="Ej: Pizza"
                 value={expenseName}
                 onChange={(e) => setExpenseName(e.target.value)}
+                disabled={!canEdit}
               />
               <Input
                 label="Monto"
@@ -173,6 +211,7 @@ export default function ExpensesPage() {
                 placeholder="45.00"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
+                disabled={!canEdit}
               />
             </div>
 
@@ -183,6 +222,7 @@ export default function ExpensesPage() {
                   <select
                     value={currentPaidBy}
                     onChange={(e) => setPaidBy(e.target.value)}
+                    disabled={!canEdit}
                     className="w-full bg-transparent text-base font-semibold text-[var(--foreground)] outline-none"
                   >
                     {event.participants.map((p) => (
@@ -200,7 +240,7 @@ export default function ExpensesPage() {
                     <SelectablePill
                       key={participant.id}
                       selected={currentSharedBy.includes(participant.id)}
-                      onClick={() => handleToggleShared(participant.id)}
+                      onClick={() => canEdit && handleToggleShared(participant.id)}
                     >
                       <span className="flex items-center gap-3 text-[var(--foreground)]">
                         <Avatar name={participant.name} size={34} />
@@ -212,7 +252,7 @@ export default function ExpensesPage() {
               </label>
             </div>
 
-            <Button type="submit" fullWidth>
+            <Button type="submit" fullWidth disabled={!canEdit}>
               Guardar gasto
             </Button>
             {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
@@ -281,6 +321,7 @@ export default function ExpensesPage() {
                         onClick={() => confirmRemove(expense.id, expense.name)}
                         className="text-xs font-semibold text-[var(--muted)] underline-offset-4 hover:text-[var(--danger)] hover:underline"
                         aria-label={`Eliminar ${expense.name}`}
+                        disabled={!canEdit}
                       >
                         Eliminar
                       </button>

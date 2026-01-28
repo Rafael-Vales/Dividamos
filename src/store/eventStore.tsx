@@ -17,6 +17,7 @@ import { supabaseClient } from "../lib/supabaseClient";
 type EventContextValue = {
 	event: Event;
 	loading: boolean;
+	canEdit: boolean;
 	setEventName: (name: string) => Promise<void>;
 	addParticipant: (participant: Participant) => Promise<void>;
 	updateParticipant: (id: string, name: string) => Promise<void>;
@@ -53,6 +54,7 @@ export function EventProvider({
 	const [accessToken, setAccessToken] = useState<string | null>(null);
 	const isFetching = useRef(false);
 	const pendingRefresh = useRef(false);
+	const canEdit = Boolean(accessToken);
 
 	const refreshEvent = useCallback(async () => {
 		if (isFetching.current) {
@@ -61,9 +63,17 @@ export function EventProvider({
 		}
 		isFetching.current = true;
 		try {
-			const data = await fetchJson<Event>(`/api/events/${eventId}`, {
+			const res = await fetch(`/api/events/${eventId}`, {
 				cache: "no-store",
+				headers: accessToken
+					? { Authorization: `Bearer ${accessToken}` }
+					: undefined,
 			});
+			if (!res.ok) {
+				const message = await res.text();
+				throw new Error(message || "Request failed");
+			}
+			const data = (await res.json()) as Event;
 			setEvent(data);
 		} catch (error) {
 			console.error("Failed to refresh event", error);
@@ -75,7 +85,7 @@ export function EventProvider({
 				void refreshEvent();
 			}
 		}
-	}, [eventId]);
+	}, [accessToken, eventId]);
 
 	useEffect(() => {
 		refreshEvent();
@@ -106,10 +116,12 @@ export function EventProvider({
 		fetch(`/api/events/${eventId}/join`, {
 			method: "POST",
 			headers: { Authorization: `Bearer ${accessToken}` },
-		}).catch((error) => {
-			console.error("Failed to join event", error);
-		});
-	}, [accessToken, eventId]);
+		})
+			.then(() => refreshEvent())
+			.catch((error) => {
+				console.error("Failed to join event", error);
+			});
+	}, [accessToken, eventId, refreshEvent]);
 
 	useEffect(() => {
 		const handleVisibility = () => {
@@ -126,7 +138,7 @@ export function EventProvider({
 
 	useEffect(() => {
 		const client = supabaseClient;
-		if (!client) {
+		if (!client || !accessToken) {
 			setRealtimeReady(false);
 			return;
 		}
@@ -202,24 +214,32 @@ export function EventProvider({
 		async (name: string) => {
 			setEvent((prev) => ({ ...prev, name }));
 			try {
+				if (!accessToken) return;
 				await fetchJson("/api/events", {
 					method: "POST",
-					headers: { "Content-Type": "application/json" },
+					headers: {
+						"Content-Type": "application/json",
+						Authorization: `Bearer ${accessToken}`,
+					},
 					body: JSON.stringify({ id: eventId, name }),
 				});
 			} catch (error) {
 				console.error("Failed to persist event name", error);
 			}
 		},
-		[eventId]
+		[accessToken, eventId]
 	);
 
 	const addParticipant = useCallback(
 		async (participant: Participant) => {
 			try {
+				if (!accessToken) return;
 				await fetchJson(`/api/events/${eventId}/participants`, {
 					method: "POST",
-					headers: { "Content-Type": "application/json" },
+					headers: {
+						"Content-Type": "application/json",
+						Authorization: `Bearer ${accessToken}`,
+					},
 					body: JSON.stringify({ name: participant.name }),
 				});
 				await refreshEvent();
@@ -227,7 +247,7 @@ export function EventProvider({
 				console.error("Failed to add participant", error);
 			}
 		},
-		[eventId, refreshEvent]
+		[accessToken, eventId, refreshEvent]
 	);
 
 	const updateParticipant = useCallback(async (id: string, name: string) => {
@@ -243,23 +263,31 @@ export function EventProvider({
 	const removeParticipant = useCallback(
 		async (id: string) => {
 			try {
+				if (!accessToken) return;
 				await fetchJson(`/api/events/${eventId}/participants/${id}`, {
 					method: "DELETE",
+					headers: {
+						Authorization: `Bearer ${accessToken}`,
+					},
 				});
 				await refreshEvent();
 			} catch (error) {
 				console.error("Failed to remove participant", error);
 			}
 		},
-		[eventId, refreshEvent]
+		[accessToken, eventId, refreshEvent]
 	);
 
 	const addExpense = useCallback(
 		async (expense: Expense) => {
 			try {
+				if (!accessToken) return;
 				await fetchJson(`/api/events/${eventId}/expenses`, {
 					method: "POST",
-					headers: { "Content-Type": "application/json" },
+					headers: {
+						"Content-Type": "application/json",
+						Authorization: `Bearer ${accessToken}`,
+					},
 					body: JSON.stringify({
 						name: expense.name,
 						amount: expense.amount,
@@ -272,7 +300,7 @@ export function EventProvider({
 				console.error("Failed to add expense", error);
 			}
 		},
-		[eventId, refreshEvent]
+		[accessToken, eventId, refreshEvent]
 	);
 
 	const updateExpense = useCallback(async () => {
@@ -282,15 +310,19 @@ export function EventProvider({
 	const removeExpense = useCallback(
 		async (id: string) => {
 			try {
+				if (!accessToken) return;
 				await fetchJson(`/api/events/${eventId}/expenses/${id}`, {
 					method: "DELETE",
+					headers: {
+						Authorization: `Bearer ${accessToken}`,
+					},
 				});
 				await refreshEvent();
 			} catch (error) {
 				console.error("Failed to remove expense", error);
 			}
 		},
-		[eventId, refreshEvent]
+		[accessToken, eventId, refreshEvent]
 	);
 
 	const resetEvent = useCallback(() => {
@@ -301,6 +333,7 @@ export function EventProvider({
 		() => ({
 			event,
 			loading,
+			canEdit,
 			setEventName,
 			addParticipant,
 			updateParticipant,
@@ -313,6 +346,7 @@ export function EventProvider({
 		[
 			addExpense,
 			addParticipant,
+			canEdit,
 			event,
 			loading,
 			removeExpense,

@@ -1,14 +1,20 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../../../lib/prisma";
-import { removeParticipant } from "../../../../../../lib/eventService";
+import { removeParticipant, requireEventMember } from "../../../../../../lib/eventService";
+import { getUserFromRequest } from "../../../../../../lib/supabaseServer";
 
 type Params = { params: Promise<{ eventId: string; participantId: string }> };
 
 export const runtime = "nodejs";
 
-export async function DELETE(_: Request, { params }: Params) {
+export async function DELETE(req: Request, { params }: Params) {
   try {
-    const { participantId } = await params;
+    const user = await getUserFromRequest(req);
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    const { participantId, eventId } = await params;
+    await requireEventMember(prisma, eventId, user.id);
     await removeParticipant(prisma, participantId);
     return NextResponse.json({ ok: true });
   } catch (error) {
