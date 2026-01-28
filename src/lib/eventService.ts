@@ -55,7 +55,7 @@ export async function ensureEventMember(
 ) {
   return prisma.eventMember.upsert({
     where: { eventId_userId: { eventId, userId } },
-    update: { role },
+    update: {},
     create: { eventId, userId, role },
   });
 }
