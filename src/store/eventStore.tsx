@@ -54,6 +54,13 @@ export function EventProvider({
 	const [accessToken, setAccessToken] = useState<string | null>(null);
 	const isFetching = useRef(false);
 	const pendingRefresh = useRef(false);
+	const actionLocks = useRef({
+		setEventName: false,
+		addParticipant: false,
+		addExpense: false,
+		removeParticipant: new Set<string>(),
+		removeExpense: new Set<string>(),
+	});
 	const canEdit = Boolean(accessToken);
 
 	const refreshEvent = useCallback(async () => {
@@ -215,6 +222,8 @@ export function EventProvider({
 			setEvent((prev) => ({ ...prev, name }));
 			try {
 				if (!accessToken) return;
+				if (actionLocks.current.setEventName) return;
+				actionLocks.current.setEventName = true;
 				await fetchJson("/api/events", {
 					method: "POST",
 					headers: {
@@ -225,6 +234,8 @@ export function EventProvider({
 				});
 			} catch (error) {
 				console.error("Failed to persist event name", error);
+			} finally {
+				actionLocks.current.setEventName = false;
 			}
 		},
 		[accessToken, eventId]
@@ -234,6 +245,8 @@ export function EventProvider({
 		async (participant: Participant) => {
 			try {
 				if (!accessToken) return;
+				if (actionLocks.current.addParticipant) return;
+				actionLocks.current.addParticipant = true;
 				await fetchJson(`/api/events/${eventId}/participants`, {
 					method: "POST",
 					headers: {
@@ -245,6 +258,8 @@ export function EventProvider({
 				await refreshEvent();
 			} catch (error) {
 				console.error("Failed to add participant", error);
+			} finally {
+				actionLocks.current.addParticipant = false;
 			}
 		},
 		[accessToken, eventId, refreshEvent]
@@ -264,6 +279,8 @@ export function EventProvider({
 		async (id: string) => {
 			try {
 				if (!accessToken) return;
+				if (actionLocks.current.removeParticipant.has(id)) return;
+				actionLocks.current.removeParticipant.add(id);
 				await fetchJson(`/api/events/${eventId}/participants/${id}`, {
 					method: "DELETE",
 					headers: {
@@ -273,6 +290,8 @@ export function EventProvider({
 				await refreshEvent();
 			} catch (error) {
 				console.error("Failed to remove participant", error);
+			} finally {
+				actionLocks.current.removeParticipant.delete(id);
 			}
 		},
 		[accessToken, eventId, refreshEvent]
@@ -282,6 +301,8 @@ export function EventProvider({
 		async (expense: Expense) => {
 			try {
 				if (!accessToken) return;
+				if (actionLocks.current.addExpense) return;
+				actionLocks.current.addExpense = true;
 				await fetchJson(`/api/events/${eventId}/expenses`, {
 					method: "POST",
 					headers: {
@@ -298,6 +319,8 @@ export function EventProvider({
 				await refreshEvent();
 			} catch (error) {
 				console.error("Failed to add expense", error);
+			} finally {
+				actionLocks.current.addExpense = false;
 			}
 		},
 		[accessToken, eventId, refreshEvent]
@@ -311,6 +334,8 @@ export function EventProvider({
 		async (id: string) => {
 			try {
 				if (!accessToken) return;
+				if (actionLocks.current.removeExpense.has(id)) return;
+				actionLocks.current.removeExpense.add(id);
 				await fetchJson(`/api/events/${eventId}/expenses/${id}`, {
 					method: "DELETE",
 					headers: {
@@ -320,6 +345,8 @@ export function EventProvider({
 				await refreshEvent();
 			} catch (error) {
 				console.error("Failed to remove expense", error);
+			} finally {
+				actionLocks.current.removeExpense.delete(id);
 			}
 		},
 		[accessToken, eventId, refreshEvent]

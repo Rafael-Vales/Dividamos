@@ -11,6 +11,7 @@ export default function Home() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const [activeTab, setActiveTab] = useState<"create" | "instructions">(
     "create",
   );
@@ -39,6 +40,7 @@ export default function Home() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (creating) return;
     const trimmed = name.trim();
     if (!trimmed) return;
 
@@ -47,6 +49,7 @@ export default function Home() {
       return;
     }
 
+    setCreating(true);
     const eventId = crypto.randomUUID();
 
     try {
@@ -60,6 +63,7 @@ export default function Home() {
       });
     } catch (error) {
       console.error("Failed to create event", error);
+      setCreating(false);
     }
 
     router.push(`/event/${eventId}/participants`);
@@ -136,8 +140,8 @@ export default function Home() {
                 />
               </div>
 
-              <Button type="submit" fullWidth disabled={isDisabled}>
-                Crear evento ↗
+              <Button type="submit" fullWidth disabled={isDisabled || creating}>
+                {creating ? "Creando..." : "Crear evento ↗"}
               </Button>
             </div>
           ) : (

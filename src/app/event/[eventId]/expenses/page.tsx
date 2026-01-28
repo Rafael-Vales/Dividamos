@@ -27,6 +27,7 @@ export default function ExpensesPage() {
   );
   const [error, setError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const participantIds = useMemo(
     () => event.participants.map((p) => p.id),
@@ -82,6 +83,7 @@ export default function ExpensesPage() {
       setError("Inicia sesion para agregar gastos.");
       return;
     }
+    if (submitting) return;
     const trimmed = expenseName.trim();
     const parsedAmount = parseFloat(amount);
     if (!trimmed) {
@@ -108,7 +110,9 @@ export default function ExpensesPage() {
       sharedBy: currentSharedBy,
     });
 
+    setSubmitting(true);
     await addExpense(newExpense);
+    setSubmitting(false);
     setExpenseName("");
     setAmount("");
     setSharedBy(event.participants.map((p) => p.id));
@@ -252,8 +256,8 @@ export default function ExpensesPage() {
               </label>
             </div>
 
-            <Button type="submit" fullWidth disabled={!canEdit}>
-              Guardar gasto
+            <Button type="submit" fullWidth disabled={!canEdit || submitting}>
+              {submitting ? "Guardando..." : "Guardar gasto"}
             </Button>
             {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
           </form>

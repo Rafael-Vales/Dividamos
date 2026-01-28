@@ -16,6 +16,7 @@ export default function ParticipantsPage() {
   const { event, loading, addParticipant, removeParticipant, canEdit } = useEvent();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const disableContinue = useMemo(
     () => loading || event.participants.length === 0,
@@ -41,6 +42,7 @@ export default function ParticipantsPage() {
       setError("Inicia sesion para agregar participantes.");
       return;
     }
+    if (submitting) return;
     const trimmed = name.trim();
     if (!trimmed) {
       setError("Ingresa un nombre.");
@@ -53,7 +55,9 @@ export default function ParticipantsPage() {
       setError("Ese participante ya esta en la lista.");
       return;
     }
+    setSubmitting(true);
     await addParticipant(createParticipant(trimmed));
+    setSubmitting(false);
     setName("");
     setError(null);
   };
@@ -166,9 +170,9 @@ export default function ParticipantsPage() {
                 <button
                   type="submit"
                   className="rounded-full bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-white"
-                  disabled={!canEdit}
+                  disabled={!canEdit || submitting}
                 >
-                  Agregar
+                  {submitting ? "Agregando..." : "Agregar"}
                 </button>
               }
             />
