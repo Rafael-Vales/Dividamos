@@ -145,9 +145,11 @@ export default function ParticipantsPage() {
               Estás en modo consulta. Para editar, pedile acceso al organizador.
             </div>
           )}
-          <p className="text-sm text-[var(--muted)]">
-            Agrega a todos los participantes del evento
-          </p>
+          {canEdit && (
+            <p className="text-sm text-[var(--muted)]">
+              Agrega a todos los participantes del evento
+            </p>
+          )}
           <div className="flex flex-col gap-3">
             {event.participants.map((participant) => (
               <div
@@ -165,40 +167,44 @@ export default function ParticipantsPage() {
                     </span>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  className="text-sm text-[var(--danger)] underline-offset-4 hover:underline"
-                  onClick={() => handleRemove(participant.id, participant.name)}
-                  aria-label={`Quitar ${participant.name}`}
-                  disabled={!canEdit}
-                >
-                  Quitar
-                </button>
+                {canEdit && (
+                  <button
+                    type="button"
+                    className="text-sm text-[var(--danger)] underline-offset-4 hover:underline"
+                    onClick={() => handleRemove(participant.id, participant.name)}
+                    aria-label={`Quitar ${participant.name}`}
+                    disabled={!canEdit}
+                  >
+                    Quitar
+                  </button>
+                )}
               </div>
             ))}
             {event.participants.length === 0 && (
               <div className="rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-white px-4 py-6 text-center text-sm text-[var(--muted)]">
-                Todavia no hay participantes. Agrega al menos uno para continuar.
+                Todavía no hay participantes.
               </div>
             )}
           </div>
-          <form onSubmit={handleAdd} className="flex flex-col gap-3">
-            <Input
-              placeholder="Agregar nombre"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              actionSlot={
-                <button
-                  type="submit"
-                  className="rounded-full bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-white"
-                  disabled={!canEdit || submitting}
-                >
-                  {submitting ? "Agregando..." : "Agregar"}
-                </button>
-              }
-            />
-            {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
-          </form>
+          {canEdit && (
+            <form onSubmit={handleAdd} className="flex flex-col gap-3">
+              <Input
+                placeholder="Agregar nombre"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                actionSlot={
+                  <button
+                    type="submit"
+                    className="rounded-full bg-[var(--primary)] px-3 py-2 text-xs font-semibold text-white"
+                    disabled={!canEdit || submitting}
+                  >
+                    {submitting ? "Agregando..." : "Agregar"}
+                  </button>
+                }
+              />
+              {error && <p className="text-sm text-[var(--danger)]">{error}</p>}
+            </form>
+          )}
         </div>
       </Card>
 
