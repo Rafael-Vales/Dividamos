@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../lib/prisma";
-import { createEvent } from "../../../lib/eventService";
+import { EventAccessDenied, createEvent } from "../../../lib/eventService";
 import { getUserFromRequest } from "../../../lib/supabaseServer";
 import { upsertProfileFromUser } from "../../../lib/profileService";
 
@@ -22,6 +22,7 @@ export async function POST(req: Request) {
     await createEvent(prisma, id, name, user.id);
     return NextResponse.json({ ok: true });
   } catch (error) {
+    if (error instanceof EventAccessDenied) return NextResponse.json({ error: "Solo lectura" }, { status: 403 });
     console.error("Failed to create event", error);
     return NextResponse.json({ error: "Failed to create event" }, { status: 500 });
   }

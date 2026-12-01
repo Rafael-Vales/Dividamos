@@ -16,48 +16,34 @@ export async function createEvent(
   prisma: PrismaClient,
   id: string,
   name: string,
-  createdById?: string | null,
+  createdById: string,
 ) {
   const trimmed = name.trim();
   if (!trimmed) {
     throw new Error("Event name is required.");
   }
-  if (!createdById) {
-    return prisma.event.upsert({
-      where: { id },
-      update: { name: trimmed },
-      create: { id, name: trimmed },
-    });
-  }
-
   return prisma.$transaction(async (tx) => {
-    const event = await tx.event.upsert({
-      where: { id },
-      update: { name: trimmed, createdById },
-      create: { id, name: trimmed, createdById },
+    const existing = await tx.event.findUnique({ where: { id }, select: { id: true } });
+    if (existing) {
+      const membership = await tx.eventMember.findUnique({
+        where: { eventId_userId: { eventId: id, userId: createdById } },
+      });
+      if (!canEditEvent(membership?.role)) throw new EventAccessDenied();
+      return tx.event.update({ where: { id }, data: { name: trimmed } });
+    }
+    return tx.event.create({
+      data: {
+        id, name: trimmed, createdById,
+        members: { create: { userId: createdById, role: "owner" } },
+      },
     });
-
-    await tx.eventMember.upsert({
-      where: { eventId_userId: { eventId: id, userId: createdById } },
-      update: { role: "owner" },
-      create: { eventId: id, userId: createdById, role: "owner" },
-    });
-
-    return event;
   });
 }
 
-export async function ensureEventMember(
-  prisma: PrismaClient,
-  eventId: string,
-  userId: string,
-  role = "member",
-) {
-  return prisma.eventMember.upsert({
-    where: { eventId_userId: { eventId, userId } },
-    update: {},
-    create: { eventId, userId, role },
-  });
+export class EventAccessDenied extends Error {}
+
+export function canEditEvent(role?: string | null) {
+  return role === "owner" || role === "editor";
 }
 
 export async function listUserEvents(prisma: PrismaClient, userId: string) {
@@ -84,8 +70,8 @@ export async function requireEventMember(
   userId: string,
 ) {
   const membership = await getEventMember(prisma, eventId, userId);
-  if (!membership) {
-    throw new Error("Not authorized for this event.");
+  if (!canEditEvent(membership?.role)) {
+    throw new EventAccessDenied();
   }
   return membership;
 }
@@ -96,7 +82,7 @@ export async function deleteEvent(prisma: PrismaClient, eventId: string, userId:
   });
 
   if (!membership || membership.role !== "owner") {
-    throw new Error("Not authorized to delete event.");
+    throw new EventAccessDenied();
   }
 
   await prisma.event.delete({ where: { id: eventId } });
@@ -121,10 +107,11 @@ export async function addParticipant(
 
 export async function removeParticipant(
   prisma: PrismaClient,
+  eventId: string,
   participantId: string,
 ) {
   return prisma.participant.delete({
-    where: { id: participantId },
+    where: { id: participantId, eventId },
   });
 }
 
@@ -147,6 +134,9 @@ export async function addExpense(
   if (!sharedBy.length) throw new Error("sharedBy cannot be empty.");
 
   const expense = await prisma.$transaction(async (tx) => {
+    const people = [...new Set([paidBy, ...sharedBy])];
+    const valid = await tx.participant.count({ where: { eventId, id: { in: people } } });
+    if (valid !== people.length) throw new EventAccessDenied();
     const created = await tx.expense.create({
       data: {
         name: name.trim(),
@@ -169,8 +159,8 @@ export async function addExpense(
   return expense;
 }
 
-export async function removeExpense(prisma: PrismaClient, expenseId: string) {
+export async function removeExpense(prisma: PrismaClient, eventId: string, expenseId: string) {
   return prisma.expense.delete({
-    where: { id: expenseId },
+    where: { id: expenseId, eventId },
   });
 }

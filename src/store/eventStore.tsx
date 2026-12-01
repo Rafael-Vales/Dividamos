@@ -18,6 +18,7 @@ type EventContextValue = {
 	event: Event;
 	loading: boolean;
 	canEdit: boolean;
+	isOwner: boolean;
 	setEventName: (name: string) => Promise<void>;
 	addParticipant: (participant: Participant) => Promise<void>;
 	updateParticipant: (id: string, name: string) => Promise<void>;
@@ -52,8 +53,7 @@ export function EventProvider({
 	const [loading, setLoading] = useState(true);
 	const [realtimeReady, setRealtimeReady] = useState(false);
 	const [accessToken, setAccessToken] = useState<string | null>(null);
-	const isFetching = useRef(false);
-	const pendingRefresh = useRef(false);
+	const activeRequest = useRef(0);
 	const actionLocks = useRef({
 		setEventName: false,
 		addParticipant: false,
@@ -61,14 +61,13 @@ export function EventProvider({
 		removeParticipant: new Set<string>(),
 		removeExpense: new Set<string>(),
 	});
-	const canEdit = Boolean(accessToken);
+	const [permission, setPermission] = useState<{ token: string | null; eventId: string; role: string | null } | null>(null);
+	const role = permission && permission.eventId === eventId && permission.token === accessToken ? permission.role : null;
+	const isOwner = role === "owner";
+	const canEdit = isOwner || role === "editor";
 
 	const refreshEvent = useCallback(async () => {
-		if (isFetching.current) {
-			pendingRefresh.current = true;
-			return;
-		}
-		isFetching.current = true;
+		const request = ++activeRequest.current;
 		try {
 			const res = await fetch(`/api/events/${eventId}`, {
 				cache: "no-store",
@@ -80,17 +79,14 @@ export function EventProvider({
 				const message = await res.text();
 				throw new Error(message || "Request failed");
 			}
-			const data = (await res.json()) as Event;
+			const data = (await res.json()) as Event & { role: string | null };
+			if (request !== activeRequest.current) return;
+			setPermission({ token: accessToken, eventId, role: data.role });
 			setEvent(data);
 		} catch (error) {
 			console.error("Failed to refresh event", error);
 		} finally {
-			isFetching.current = false;
-			setLoading(false);
-			if (pendingRefresh.current) {
-				pendingRefresh.current = false;
-				void refreshEvent();
-			}
+			if (request === activeRequest.current) setLoading(false);
 		}
 	}, [accessToken, eventId]);
 
@@ -119,18 +115,6 @@ export function EventProvider({
 	}, []);
 
 	useEffect(() => {
-		if (!accessToken) return;
-		fetch(`/api/events/${eventId}/join`, {
-			method: "POST",
-			headers: { Authorization: `Bearer ${accessToken}` },
-		})
-			.then(() => refreshEvent())
-			.catch((error) => {
-				console.error("Failed to join event", error);
-			});
-	}, [accessToken, eventId, refreshEvent]);
-
-	useEffect(() => {
 		const handleVisibility = () => {
 			if (document.visibilityState === "visible") {
 				refreshEvent();
@@ -145,7 +129,7 @@ export function EventProvider({
 
 	useEffect(() => {
 		const client = supabaseClient;
-		if (!client || !accessToken) {
+		if (!client || !accessToken || !canEdit) {
 			setRealtimeReady(false);
 			return;
 		}
@@ -207,7 +191,7 @@ export function EventProvider({
 			setRealtimeReady(false);
 			client.removeChannel(channel);
 		};
-	}, [eventId, refreshEvent]);
+	}, [eventId, refreshEvent, accessToken, canEdit]);
 
 	useEffect(() => {
 		if (realtimeReady) return;
@@ -361,6 +345,7 @@ export function EventProvider({
 			event,
 			loading,
 			canEdit,
+			isOwner,
 			setEventName,
 			addParticipant,
 			updateParticipant,
@@ -374,6 +359,7 @@ export function EventProvider({
 			addExpense,
 			addParticipant,
 			canEdit,
+			isOwner,
 			event,
 			loading,
 			removeExpense,
