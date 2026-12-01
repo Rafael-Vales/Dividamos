@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../../../lib/prisma";
-import { removeParticipant, requireEventMember } from "../../../../../../lib/eventService";
+import { EventAccessDenied, removeParticipant, requireEventMember } from "../../../../../../lib/eventService";
 import { getUserFromRequest } from "../../../../../../lib/supabaseServer";
 
 type Params = { params: Promise<{ eventId: string; participantId: string }> };
@@ -15,9 +15,10 @@ export async function DELETE(req: Request, { params }: Params) {
     }
     const { participantId, eventId } = await params;
     await requireEventMember(prisma, eventId, user.id);
-    await removeParticipant(prisma, participantId);
+    await removeParticipant(prisma, eventId, participantId);
     return NextResponse.json({ ok: true });
   } catch (error) {
+    if (error instanceof EventAccessDenied) return NextResponse.json({ error: "Solo lectura" }, { status: 403 });
     console.error("Failed to remove participant", error);
     return NextResponse.json({ error: "Failed to remove participant" }, { status: 500 });
   }

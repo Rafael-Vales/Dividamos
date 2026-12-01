@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../../lib/prisma";
-import { addExpense, requireEventMember } from "../../../../../lib/eventService";
+import { EventAccessDenied, addExpense, requireEventMember } from "../../../../../lib/eventService";
 import { getUserFromRequest } from "../../../../../lib/supabaseServer";
 
 type Params = { params: Promise<{ eventId: string }> };
@@ -32,6 +32,7 @@ export async function POST(req: Request, { params }: Params) {
     const expense = await addExpense(prisma, eventId, payload);
     return NextResponse.json(expense);
   } catch (error) {
+    if (error instanceof EventAccessDenied) return NextResponse.json({ error: "Solo lectura" }, { status: 403 });
     console.error("Failed to add expense", error);
     return NextResponse.json({ error: "Failed to add expense" }, { status: 500 });
   }

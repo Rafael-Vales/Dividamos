@@ -1,19 +1,22 @@
 "use client";
 
-import { useRouter, useParams, useSearchParams } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { FormEvent, useMemo, useState } from "react";
 import { Avatar } from "../../../../components/ui/Avatar";
 import { Button } from "../../../../components/ui/Button";
 import { Card } from "../../../../components/ui/Card";
 import { Input } from "../../../../components/ui/Input";
 import { createParticipant } from "../../../../domain/models/Participant";
+import { supabaseClient } from "../../../../lib/supabaseClient";
 import { useEvent } from "../../../../store/eventStore";
 
 export default function ParticipantsPage() {
   const router = useRouter();
   const { eventId } = useParams<{ eventId: string }>();
-  const searchParams = useSearchParams();
-  const { event, loading, addParticipant, removeParticipant, canEdit } = useEvent();
+  const [email, setEmail] = useState("");
+  const [inviteStatus, setInviteStatus] = useState("");
+  const [inviting, setInviting] = useState(false);
+  const { event, loading, addParticipant, removeParticipant, canEdit, isOwner } = useEvent();
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -23,16 +26,41 @@ export default function ParticipantsPage() {
     [loading, event.participants.length],
   );
 
-  const isFromShareLink = useMemo(() => searchParams.toString().length > 0, [searchParams]);
 
   const handleCopyLink = async () => {
     const shareLink = `${window.location.origin}/event/${eventId}`;
     try {
       await navigator.clipboard.writeText(shareLink);
-      alert("Link copiado. Compartilo para que otros se sumen y agreguen gastos.");
+      alert("Link copiado. Compartilo para que otros consulten la juntada.");
     } catch (copyError) {
       console.error("Failed to copy link", copyError);
       alert("No se pudo copiar. Copia este link manualmente:\n" + shareLink);
+    }
+  };
+
+  const invite = async (e: FormEvent) => {
+    e.preventDefault();
+    if (inviting) return;
+    setInviting(true);
+    try {
+      const session = await supabaseClient?.auth.getSession();
+      const token = session?.data.session?.access_token;
+      if (!token) throw new Error("Ingresá nuevamente para invitar.");
+      const res = await fetch(`/api/events/${eventId}/editors`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      if (!res.ok) {
+        const result = await res.json().catch(() => null);
+        throw new Error(result?.error || "No se pudo guardar el permiso.");
+      }
+      setInviteStatus("Permiso guardado. Compartile el enlace de la juntada.");
+      setEmail("");
+    } catch (error) {
+      setInviteStatus(error instanceof Error ? error.message : "Volvé a intentar.");
+    } finally {
+      setInviting(false);
     }
   };
 
@@ -114,14 +142,7 @@ export default function ParticipantsPage() {
         <div className="flex flex-col gap-4 p-6">
           {!canEdit && (
             <div className="rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-white px-4 py-3 text-sm text-[var(--muted)]">
-              Estas en modo solo lectura. Inicia sesion para agregar o quitar participantes.
-              <button
-                type="button"
-                onClick={() => router.push("/auth")}
-                className="ml-2 text-[var(--primary)] underline-offset-4 hover:underline"
-              >
-                Ingresar
-              </button>
+              Estás en modo consulta. Para editar, pedile acceso al organizador.
             </div>
           )}
           <p className="text-sm text-[var(--muted)]">
@@ -183,7 +204,7 @@ export default function ParticipantsPage() {
 
       <div className="mt-auto flex flex-col gap-3">
         <Button variant="secondary" fullWidth onClick={handleCopyLink}>
-          Copiar link para compartir
+          Copiar enlace de consulta
         </Button>
         <Button
           fullWidth
@@ -192,10 +213,18 @@ export default function ParticipantsPage() {
         >
           Continuar
         </Button>
-        {isFromShareLink && (
-          <p className="mt-2 text-center text-xs text-[var(--muted)]">
-            Abriste un evento compartido. Agrega tu nombre o elegi tu nombre de la lista y continua.
-          </p>
+        {isOwner && (
+          <form onSubmit={invite} className="flex flex-col gap-3">
+            <label htmlFor="editor-email">Dar permiso para editar</label>
+            <input id="editor-email" type="email" required value={email}
+              placeholder="Correo de su cuenta de Dividamos"
+              onChange={(e) => { setEmail(e.target.value); setInviteStatus(""); }}
+              className="rounded-lg border bg-white px-3 py-2 text-base" />
+            <Button type="submit" variant="secondary" disabled={inviting}>
+              {inviting ? "Guardando…" : "Autorizar edición"}
+            </Button>
+            <p role="status" className="text-sm">{inviteStatus}</p>
+          </form>
         )}
       </div>
     </main>

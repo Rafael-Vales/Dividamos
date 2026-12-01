@@ -180,14 +180,7 @@ export default function ExpensesPage() {
         <div className="flex flex-col gap-6 p-6">
           {!canEdit && (
             <div className="rounded-[var(--radius)] border border-dashed border-[var(--border)] bg-white px-4 py-3 text-sm text-[var(--muted)]">
-              Estas en modo solo lectura. Inicia sesion para agregar o quitar gastos.
-              <button
-                type="button"
-                onClick={() => router.push("/auth")}
-                className="ml-2 text-[var(--primary)] underline-offset-4 hover:underline"
-              >
-                Ingresar
-              </button>
+              Estás en modo consulta. Para editar, pedile acceso al organizador.
             </div>
           )}
           <div className="flex items-center justify-between">
